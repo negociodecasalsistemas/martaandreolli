@@ -63,7 +63,81 @@ button .ic{margin-right:6px}button.sq .ic{margin:0}
 .th{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#f1ebe3;flex:0 0 auto;border:1px solid var(--line)}
 .addb{width:100%;justify-content:center;display:flex;align-items:center;padding:11px;margin:4px 0 14px;border-style:dashed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+/* barra inferior do celular (caixa de ferramentas) */
+.mtb{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;grid-template-columns:repeat(5,1fr);align-items:end;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);box-shadow:0 -12px 30px -20px rgba(22,18,15,.4)}
+.mtb button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:6px 0 2px;border-radius:14px;color:var(--mut);font-size:10.5px;font-weight:600;line-height:1;min-width:0}
+.mtb button:hover{border:0;background:none}
+.mtb button .ic{margin:0;width:22px;height:22px}
+.mtb button.on{color:var(--b)}
+.mtb button.big{color:var(--b);font-weight:700}
+.bigc{position:relative;width:58px;height:58px;margin-top:-28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;border:4px solid #fff;box-shadow:0 12px 24px -10px rgba(107,68,41,.75)}
+.bigc .ic{margin:0;width:24px;height:24px;stroke-width:1.9}
+.bigc em{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#d59b2b;color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:20px;text-align:center;display:none}
+.bigc em.on{display:block}
+.msheet{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(22,18,15,.36)}
+.msheet.on{display:flex}
+.msc{width:100%;background:#fff;border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.mgrip{display:block;width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mgrid button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border:1px solid var(--line);border-radius:16px;background:#faf6f0;font-size:12px;font-weight:600;color:var(--ink)}
+.mgrid .ic{margin:0;width:22px;height:22px;color:var(--b)}
+.mfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.mfoot a,.mfoot button{font-size:14px;font-weight:600;color:var(--mut);border:0;background:none;padding:8px}
+.mfoot button{color:#b3261e}
+/* agenda do celular: subabas, calendário e lista */
+.msub{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#f1ebe3;border-radius:14px;margin:2px 0 12px}
+.msub button{border:0;background:none;padding:9px 6px;border-radius:11px;font-weight:600;color:var(--mut)}
+.msub button:hover{border:0;background:none}
+.msub button.on{background:#fff;color:var(--b);box-shadow:0 4px 12px -6px rgba(22,18,15,.3)}
+.msub em{font-style:normal;margin-left:6px;background:#fbf1d6;color:#8a6414;border-radius:999px;padding:1px 7px;font-size:11px}
+.mcal{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px}
+.mcal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mcal-h b{font-size:15px}
+.mcal-h button{width:36px;height:36px;padding:0;border-radius:50%;font-size:20px;line-height:1}
+.mcal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.mcal-g>span{font-size:11px;color:var(--mut);padding:4px 0;font-weight:600}
+.mcal-g button{aspect-ratio:1;border:0;border-radius:12px;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;min-width:0}
+.mcal-g button:hover{border:0;background:#faf6f0}
+.mcal-g button.today{box-shadow:inset 0 0 0 1.5px var(--bl)}
+.mcal-g button.sel{background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;box-shadow:none}
+.mcal-g .dots{display:flex;gap:3px;height:5px}
+.mcal-g .dots u{width:5px;height:5px;border-radius:50%;display:block}
+.mcal-g .dp{background:#d59b2b}.mcal-g .dc{background:#2e7d4f}
+.mcal-g button.sel .dp,.mcal-g button.sel .dc{background:#fff}
+.dph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:16px 0 8px}
+.dph b{font-size:15px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;font-size:13px;font-weight:700;color:var(--ink)}
+.mh span{background:#f1ebe3;border-radius:999px;padding:1px 9px;font-size:12px;color:var(--mut)}
+.mh.ok{color:#2e6b43}.mh.no{color:#a3392b}.mh.att{color:#2a4f86}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.mcard.okp{border-color:var(--bl);background:linear-gradient(160deg,#f8f2ea,#fff)}
+.mch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mch b{font-size:17px}
+.mcn{font-weight:600;margin-top:6px}
+.mcs{font-size:13px;color:var(--mut);margin-top:2px}
+.mbig{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;margin:10px 0 4px;border-radius:14px}
+.mbig .ic{margin:0}
 @media(max-width:900px){.main{grid-template-columns:1fr}aside{display:none}.seg button span{display:none}}
+/* celular (até 900px): painel em tela cheia, barra inferior e agenda em destaque */
+@media(max-width:900px){
+  body{height:100dvh}
+  #app{height:100dvh;grid-template-rows:52px minmax(0,1fr)}
+  .bar{padding:0 10px;gap:8px}
+  .bar #goto{flex:1;min-width:0;max-width:190px}
+  #stat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  .main{display:flex;flex-direction:column;min-height:0;grid-template-columns:none}
+  .stage{display:none;flex:0 0 46%}
+  body.ph-edit .stage{display:flex}
+  aside{display:flex;flex:1 1 auto;min-height:0;border-left:0}
+  body.ph-edit aside{flex:1 1 54%;border-top:1px solid var(--line)}
+  .tabs{display:none}
+  .pane{padding:12px 14px 116px}
+  .mtb{display:grid}
+  .pdesk{display:none!important}
+  .seg button span{display:inline}
+  .msheet.on .msc{animation:msUp .25s ease-out}
+}
+@keyframes msUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 </style>
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -94,12 +168,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="bar">
     <strong>Painel</strong>
     <select id="goto" title="Página do site que você está editando"><optgroup label="Página inicial"><option value="#topo">Topo</option><option value="#servicos">Serviços</option><option value="#portfolio">Portfólio</option><option value="#sobre">Sobre</option><option value="#equipe">Equipe</option><option value="#depoimentos">Clientes</option><option value="#local">Onde estamos</option></optgroup><optgroup label="Outras páginas"><option value="#agendar">Tela de agendamento</option></optgroup></select>
-    <div class="seg" id="vw" role="group" aria-label="Visualização"><i></i><button type="button" data-m="0" class="on" aria-pressed="true" title="Computador"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/></svg><span>Computador</span></button><button type="button" data-m="1" aria-pressed="false" title="Celular"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/></svg><span>Celular</span></button></div>
+    <div class="seg pdesk" id="vw" role="group" aria-label="Visualização"><i></i><button type="button" data-m="0" class="on" aria-pressed="true" title="Computador"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/></svg><span>Computador</span></button><button type="button" data-m="1" aria-pressed="false" title="Celular"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/></svg><span>Celular</span></button></div>
     <span id="stat" class="hint"></span>
     <span class="sp"></span>
-    <a href="../index.html" target="_blank" class="hint" style="display:flex;align-items:center;gap:5px;text-decoration:none">Ver site <svg class="ic" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M17.5 14v3.6a1.9 1.9 0 01-1.9 1.9H6.4a1.9 1.9 0 01-1.9-1.9V8.4a1.9 1.9 0 011.9-1.9H10"/></svg></a>
-    <span id="who" class="hint"></span>
-    <button id="out"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4.5h4.1A1.9 1.9 0 0120 6.4v11.2a1.9 1.9 0 01-1.9 1.9H14"/><path d="M10 8l-4 4 4 4M6 12h9.5"/></svg>Sair</button>
+    <a href="../index.html" target="_blank" class="hint pdesk" style="display:flex;align-items:center;gap:5px;text-decoration:none">Ver site <svg class="ic" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M17.5 14v3.6a1.9 1.9 0 01-1.9 1.9H6.4a1.9 1.9 0 01-1.9-1.9V8.4a1.9 1.9 0 011.9-1.9H10"/></svg></a>
+    <span id="who" class="hint pdesk"></span>
+    <button id="out" class="pdesk"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4.5h4.1A1.9 1.9 0 0120 6.4v11.2a1.9 1.9 0 01-1.9 1.9H14"/><path d="M10 8l-4 4 4 4M6 12h9.5"/></svg>Sair</button>
   </div>
   <div class="main">
     <div class="stage"><iframe id="ifr" title="Site"></iframe></div>
@@ -119,6 +193,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </div>
 </div>
 
+<nav class="mtb" id="mtb" aria-label="Ferramentas do painel"></nav>
+<div class="msheet" id="msheet"></div>
+
 <script>
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -130,6 +207,21 @@ const P = { clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
 const I = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
 const TABS = [['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['hor', 'clock', 'Horários'], ['agenda', 'cal', 'Agenda'], ['marcar', 'userplus', 'Marcar'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
 $('#tabs').innerHTML = TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === 'edit' ? 'on' : ''}">${I(t[1])}<span id="t-${t[0]}">${t[2]}</span></button>`).join('');
+/* ---------- celular: barra inferior, menu "Mais" e agenda em destaque ---------- */
+const MTB = [['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['agenda', 'cal', 'Agenda'], ['hor', 'clock', 'Horários']];
+const MORE = [['marcar', 'userplus', 'Marcar horário'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
+$('#mtb').innerHTML = MTB.map(t => t[0] === 'agenda'
+  ? `<button type="button" data-t="agenda" class="big"><span class="bigc">${I('cal')}<em id="m-ag-n"></em></span><span>Agenda</span></button>`
+  : `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')
+  + '<button type="button" id="m-more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>Mais</span></button>';
+$('#msheet').innerHTML = `<div class="msc" role="dialog" aria-label="Mais opções"><i class="mgrip"></i><div class="mgrid">${MORE.map(t => `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div class="mfoot"><a href="../index.html" target="_blank" rel="noopener">Ver site</a><button type="button" id="m-out">Sair</button></div></div>`;
+$('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm-more') return $('#msheet').classList.add('on'); tab(b.dataset.t); };
+const closeMore = () => $('#msheet').classList.remove('on');
+$('#msheet').onclick = e => {
+  if (e.target.id === 'msheet') return closeMore();
+  if (e.target.id === 'm-out') return auth.signOut();
+  const b = e.target.closest('[data-t]'); if (b) { closeMore(); tab(b.dataset.t); }
+};
 const mem = { get: (k, d) => { try { const v = localStorage.getItem('pn_' + k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('pn_' + k, v); } catch (e) {} } };
 const auth = firebase.auth(), db = firebase.firestore();
 let me = '', isOwner = false, ifr = $('#ifr'), W, D, sel = null, saveT, state = { edits: {}, adds: [], vars: {}, quotes: null, instagram: '' };
@@ -304,18 +396,19 @@ function renderInsp() {
 }
 
 /* ---------- abas ---------- */
-function tab(t) { mem.set('tab', t); $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
+function tab(t) { mem.set('tab', t); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.body.classList.toggle('ph-edit', t === 'edit'); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
 $('#goto').onchange = e => {
   if (!W) return; const v = e.target.value;
   if (W.location.hash === v) { const el = D.getElementById(v.slice(1)); if (el) el.scrollIntoView(); } else W.location.hash = v;
 };
 /* Computador: o site é desenhado em 1280px reais e reduzido para caber (fica igual ao que se vê no PC). Celular: 390px. */
+const isPh = () => matchMedia('(max-width:900px)').matches;
 let mobile = false;
 function fitStage() {
   const st = $('.stage'), w = st.clientWidth, h = st.clientHeight;
   if (!w || !h) return;
-  if (mobile) { ifr.style.cssText = 'width:390px;height:' + h + 'px;transform:none;flex:none;margin:0 auto'; return; }
+  if (mobile || isPh()) { ifr.style.cssText = 'width:' + Math.min(390, w) + 'px;height:' + h + 'px;transform:none;flex:none;margin:0 auto'; return; }
   const DW = 1280, k = Math.min(1, w / DW);
   ifr.style.cssText = 'width:' + DW + 'px;height:' + (h / k) + 'px;transform:scale(' + k + ');transform-origin:top left;flex:none;margin:0 auto';
 }
@@ -574,10 +667,11 @@ function watchAgenda() {
     fillDur();
     const n = AG.groups(BK.filter(b => b.status === 'pendente')).length;
     $('#t-agenda').textContent = n ? 'Agenda (' + n + ')' : 'Agenda';
-    drawAgenda(); drawMarcar();
+    drawAgenda(); drawMarcar(); drawMobAgenda();
   }, e => { agErr = /permission/i.test(e.message) ? 'Sem permissão para ler os agendamentos. Publique o arquivo firestore.rules novo em Firebase → Firestore Database → Regras (botão Publicar) e recarregue esta página.' : e.message; drawAgenda(); });
 }
 function renderAgenda() {
+  if (isPh()) return renderMobAgenda();
   const p = $('#p-agenda');
   p.innerHTML = `<div class="card" style="margin-top:0"><label style="margin-top:0">WhatsApp que recebe as confirmações</label><input id="ag-wa" inputmode="tel" placeholder="(15) 99605-4322" value="${esc(state.whats || '')}"><div class="hint">É para este número que o botão “Confirmar por WhatsApp” da cliente abre a conversa. Em branco, usa (15) 99605-4322. Salva sozinho.</div></div>
   <label>Mostrar</label><select id="ag-f"><option value="pend">Aguardando confirmação</option><option value="ok">Confirmados (de hoje em diante)</option><option value="att">Compareceram</option><option value="cx">Cancelados</option><option value="all">Todos</option></select>
@@ -603,6 +697,82 @@ function drawAgenda() {
       <div class="hint">${esc(b.wa ? 'WhatsApp ' : 'Telefone ')}${esc(b.tel)} · ${b.manual ? 'marcado por você' : esc(b.email)}</div>
       <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status !== 'cancelado' && b.status !== 'compareceu' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}</div></div>`;
   }).join('') || '<p class="hint">Nenhum agendamento aqui.</p>';
+}
+/* ---------- celular: Agenda com Calendário e Agendamentos ---------- */
+let mSub = 'cal', mDay = '', mMonth = null;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const groupsOf = list => AG.groups(list).map(g => ({ g, b: AG.merge(g) }));
+const byTime = (a, b) => (a.b.date + a.b.t) < (b.b.date + b.b.t) ? -1 : 1;
+function mCard(b) {
+  const st = { pendente: ['', 'Aguardando'], confirmado: ['ok', 'Confirmado'], compareceu: ['att', 'Compareceu'], cancelado: ['no', 'Cancelado'] }[b.status] || ['', 'Em aberto'];
+  const acts = [
+    b.status === 'pendente' ? `<button class="pri" data-a="ok">${I('check')}Confirmar</button>` : '',
+    b.status === 'confirmado' ? `<button class="pri" data-a="att">${I('check')}Compareceu</button>` : '',
+    (b.status === 'confirmado' || b.status === 'compareceu') ? `<button data-a="print">${I('print')}Imprimir</button>` : '',
+    (b.status !== 'cancelado' && b.status !== 'compareceu') ? `<button class="dng" data-a="cx">${I('x')}Cancelar</button>` : ''
+  ].join('');
+  const what = b.items.length > 1
+    ? b.items.map(x => `<div><b>${esc(x.t)}</b> ${esc(x.name)}${x.price ? ' · ' + esc(x.price) : ''}</div>`).join('') + `<div>Total: <b>${esc(b.price)}</b></div>`
+    : esc(b.items[0].name) + (b.price ? ' · <b>' + esc(b.price) + '</b>' : '');
+  return `<div class="mcard${b.status === 'confirmado' ? ' okp' : ''}" data-b="${esc(b.id)}"><div class="mch"><b>${esc(b.t)}</b><span class="stt ${st[0]}">${st[1]}</span></div><div class="mcn">${esc((b.nome + ' ' + b.sobrenome).trim())}</div><div class="mcs">${what}</div><div class="hint">${b.manual ? 'Marcado por você' : esc(b.tel || '')}</div><div class="row wrap" style="margin-top:8px">${acts}</div></div>`;
+}
+function renderMobAgenda() {
+  const p = $('#p-agenda'); if (!p) return;
+  p.innerHTML = `<div class="msub"><button type="button" data-sub="cal" class="${mSub === 'cal' ? 'on' : ''}">Calendário</button><button type="button" data-sub="lst" class="${mSub === 'lst' ? 'on' : ''}">Agendamentos<em id="m-pend"></em></button></div>
+    <div id="m-cal" ${mSub === 'cal' ? '' : 'hidden'}></div>
+    <div id="m-lst" ${mSub === 'lst' ? '' : 'hidden'}></div>
+    <div id="m-wa" class="card" ${mSub === 'lst' ? '' : 'hidden'}><label style="margin-top:0">WhatsApp que recebe as confirmações</label><input id="ag-wa" inputmode="tel" placeholder="(15) 99605-4322" value="${esc(state.whats || '')}"><div class="hint">Em branco, usa (15) 99605-4322. Salva sozinho.</div></div>`;
+  $('#ag-wa', p).oninput = e => { state.whats = e.target.value.replace(/[^\d()\s+-]/g, ''); save(); };
+  p.onclick = e => {
+    const s = e.target.closest('[data-sub]'); if (s) { mSub = s.dataset.sub; return renderMobAgenda(); }
+    const cm = e.target.closest('[data-cm]'); if (cm) { const d = new Date(mMonth.y, mMonth.m + (+cm.dataset.cm), 1); mMonth = { y: d.getFullYear(), m: d.getMonth() }; return drawMobCal(); }
+    const cd = e.target.closest('[data-cday]'); if (cd) { mDay = cd.dataset.cday; return drawMobCal(); }
+    const fr = e.target.closest('[data-free]'); if (fr) { mc.date = mDay; mc.t = fr.dataset.free; mc.opt = mc.optn = mc.price = ''; return tab('marcar'); }
+    if (e.target.closest('[data-newday]')) { mc.date = mDay; mc.t = ''; return tab('marcar'); }
+    agClick(e);
+  };
+  drawMobAgenda();
+}
+function drawMobAgenda() {
+  const pend = AG.groups(BK.filter(b => b.status === 'pendente')).length;
+  const badge = $('#m-ag-n'); if (badge) { badge.textContent = pend; badge.classList.toggle('on', pend > 0); }
+  const pc = $('#m-pend'); if (pc) { pc.textContent = pend; pc.style.display = pend ? '' : 'none'; }
+  if (!$('#m-cal')) return;
+  if (agErr) { $('#m-cal').innerHTML = $('#m-lst').innerHTML = '<p class="hint err">' + esc(agErr) + '</p>'; return; }
+  if (mSub === 'cal') drawMobCal(); else drawMobList();
+}
+function drawMobCal() {
+  const box = $('#m-cal'); if (!box) return;
+  const tk = todayKey();
+  if (!mMonth) { const t = new Date(); mMonth = { y: t.getFullYear(), m: t.getMonth() }; }
+  if (!mDay) mDay = tk;
+  const { y, m } = mMonth, first = new Date(y, m, 1).getDay(), total = new Date(y, m + 1, 0).getDate();
+  const cnt = {};
+  groupsOf(BK).forEach(({ b }) => { if (b.status === 'cancelado') return; const c = cnt[b.date] = cnt[b.date] || { p: 0, c: 0 }; if (b.status === 'pendente') c.p++; else c.c++; });
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<span></span>';
+  for (let d = 1; d <= total; d++) {
+    const k = y + '-' + pad2(m + 1) + '-' + pad2(d), c = cnt[k];
+    cells += `<button type="button" data-cday="${k}" class="${k === mDay ? 'sel' : ''}${k === tk ? ' today' : ''}"><b>${d}</b><span class="dots">${c && c.p ? '<u class="dp"></u>' : ''}${c && c.c ? '<u class="dc"></u>' : ''}</span></button>`;
+  }
+  const dayList = groupsOf(BK).filter(x => x.b.date === mDay && x.b.status !== 'cancelado').sort(byTime);
+  const free = (AG.daySlots(agc(), mDay, agc().step, slotsMap(mDay), new Date()) || []).filter(x => x.free).map(x => x.t);
+  box.innerHTML = `<div class="mcal"><div class="mcal-h"><button type="button" data-cm="-1" aria-label="Mês anterior">‹</button><b>${cap(MN[m])} ${y}</b><button type="button" data-cm="1" aria-label="Próximo mês">›</button></div>
+    <div class="mcal-g">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}${cells}</div></div>
+    <div class="dph"><b>${esc(fmtD(mDay))}</b><span class="hint">${esc(dayStatus(mDay))}</span></div>
+    ${dayList.map(x => mCard(x.b)).join('') || '<p class="hint">Nenhum agendamento neste dia.</p>'}
+    <div class="mh">Horários livres</div>
+    <div class="chips">${free.map(t => `<button type="button" class="chip pk" data-free="${t}">${t}</button>`).join('') || '<span class="hint">Sem horários livres pela regra do studio. Você ainda pode encaixar uma cliente.</span>'}</div>
+    <button type="button" class="pri mbig" data-newday="1">${I('userplus')}Agendar manualmente neste dia</button>`;
+}
+function drawMobList() {
+  const box = $('#m-lst'); if (!box) return;
+  const all = groupsOf(BK), of = s => all.filter(x => x.b.status === s);
+  const sec = (title, cls, list) => `<div class="mh ${cls}">${title}<span>${list.length}</span></div>` + (list.map(x => mCard(x.b)).join('') || '<p class="hint" style="margin:0 0 6px">Nenhum.</p>');
+  box.innerHTML = sec('Confirmados', 'ok', of('confirmado').sort(byTime))
+    + sec('Aguardando', '', of('pendente').sort(byTime))
+    + sec('Compareceram', 'att', of('compareceu').sort((a, b) => byTime(b, a)))
+    + sec('Cancelados', 'no', of('cancelado').sort((a, b) => byTime(b, a)));
 }
 async function setBooking(list, status) {
   const act = list.filter(b => status === 'compareceu' ? b.status === 'confirmado' : b.status !== 'cancelado');
