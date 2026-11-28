@@ -1,7 +1,7 @@
 /* Motor de horários (usado pelo site, pelo painel e pela página de confirmação).
    Calcula a grade do dia, a duração de cada serviço, os conflitos e o próximo horário livre. */
 (function (root) {
-  var DEF = { durMode: 'fixa', each: 120, mode: 'fixo', start: '08:00', last: '18:00', close: '20:00', step: 120, lead: 60, week: [0, 1, 2, 3, 4, 5, 6] };
+  var DEF = { durMode: 'fixa', each: 120, mode: 'fixo', start: '08:00', last: '16:00', close: '18:00', step: 120, lead: 60, week: [0, 1, 2, 3, 4, 5, 6] };
   var WD = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 
   var pad = function (n) { return ('0' + n).slice(-2); };
