@@ -36,6 +36,7 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="painel/ui.js"></script>
 <script src="painel/comanda.js"></script>
+<script src="painel/agenda.js"></script>
 </head>
 <body>
 <div class="card">
@@ -133,10 +134,13 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
       var b = Object.assign({ id: s.id }, s.data());
       if (b.status === 'cancelado') return msg('Agendamento cancelado', b.nome + ' cancelou este horário (' + fmtD(b.date) + ', ' + b.t + ').', 'warn');
       if (b.status === 'confirmado') return render(b, 'Já estava confirmado');
-      var batch = db.batch();
-      batch.update(ref, { status: 'confirmado', confirmedAt: Date.now(), confirmedBy: me });
-      batch.set(db.doc('slots/' + b.date + '_' + b.t.replace(':', '')), { date: b.date, t: b.t, status: 'confirmado', uid: b.uid, bid: b.id });
-      await batch.commit();
+      await AG.commit(function (withDur) {
+        var batch = db.batch(), slot = { date: b.date, t: b.t, status: 'confirmado', uid: b.uid, bid: b.id };
+        if (withDur && b.dur) slot.dur = b.dur;
+        batch.update(ref, { status: 'confirmado', confirmedAt: Date.now(), confirmedBy: me });
+        batch.set(db.doc('slots/' + b.date + '_' + b.t.replace(':', '')), slot);
+        return batch;
+      });
       b.status = 'confirmado'; render(b, 'Confirmado agora');
     } catch (e) { msg('Não foi possível confirmar', e.message); }
   });

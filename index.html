@@ -25,6 +25,8 @@
 <script src="painel/google-sync.js"></script>
 <script src="painel/ui.js"></script>
 <script src="painel/comanda.js"></script>
+<script src="painel/agenda.js"></script>
+<link rel="stylesheet" href="painel/animacoes.css">
 </head><body>
 <title>Marta Andreolli</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -362,8 +364,9 @@ footer{border-top:1px solid var(--line);padding-block:60px 40px}
 .legend span{display:flex;align-items:center;gap:8px}
 .legend i{width:8px;height:8px;border-radius:50%;background:var(--purple)}
 .legend .l2 i{background:#c9a24f}.legend .l3 i{background:#d9cfe9}
-.slot{min-width:76px}
-.slot:disabled{opacity:.45;text-decoration:line-through;cursor:not-allowed;transform:none}
+.slot{min-width:92px;display:grid;gap:0;line-height:1.25}
+.slot b{font-size:1rem}.slot small{font-size:.68rem;font-weight:500;opacity:.75}
+.slot:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .sum{display:grid;gap:12px;margin:18px 0}
 .sum div{display:flex;justify-content:space-between;gap:14px;font-size:.88rem;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .sum span{color:var(--muted)}.sum b{text-align:right;font-weight:600}
@@ -504,9 +507,9 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
         <div><b id="gHero">5,0</b><span>nota no Google</span></div>
       </div>
     </div>
-    <div class="stage rise" aria-hidden="true">
-      <div class="arch" id="heroArt"></div>
-      <div class="chip-float"><span class="dot"><svg class="ico"><use href="#i-rel"/></svg></span><div><b>Próximo horário livre</b><small>Hoje, 16h30 com Marta</small></div></div>
+    <div class="stage rise">
+      <div class="arch" id="heroArt" aria-hidden="true"></div>
+      <div class="chip-float"><span class="dot"><svg class="ico"><use href="#i-rel"/></svg></span><div><b>Próximo horário livre</b><small>Consultando a agenda…</small></div></div>
     </div>
   </div>
 </section>
@@ -953,13 +956,21 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
   };
   var DAYN = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
   var MONN = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-  /* horários padrão; a dona muda no painel (aba Horários). Todos os dias a partir de hoje ficam abertos. */
-  var TIMES_DEF = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00'];
-  function timesFor(k){
-    var h = (window.__siteCfg || {}).hours || {}, d = h.days || {};
-    if(Array.isArray(d[k])) return d[k];
-    return Array.isArray(h.def) ? h.def : TIMES_DEF;
+  /* regras de horário: configuradas no painel (aba Horários); o cálculo fica em painel/agenda.js */
+  function agCfg(){ return AG.config((window.__siteCfg || {}).hours); }
+  /* duração do que está escolhido; sem escolha, usa a menor duração possível daquele serviço */
+  function durFor(svc,opt){
+    var c = agCfg();
+    if(opt) return AG.durationOf(svc,opt,SERVICES,WORKS,c.step);
+    var ids = svc ? [svc] : SERVICES.map(function(s){return s.id;}), all = [];
+    ids.forEach(function(id){
+      var o = optsFor(id);
+      if(o.length) o.forEach(function(x){ all.push(AG.durationOf(id,x.id,SERVICES,WORKS,c.step)); });
+      else all.push(AG.durationOf(id,null,SERVICES,WORKS,c.step));
+    });
+    return all.length ? Math.min.apply(null,all) : c.step;
   }
+  var curDur = function(){ return durFor(B.svc,B.opt); };
   var today = new Date(); today.setHours(0,0,0,0);
   var B = {user:LS.get('ma_user',null), svc:null, opt:null, day:null, time:null, y:today.getFullYear(), m:today.getMonth(), done:null};
 
@@ -1044,21 +1055,13 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
   }
   var profileOf = function(){ return B.user ? LS.get('ma_prof_'+B.user.email,null) : null; };
 
-  /* disponibilidade real: os horários ocupados vêm do Firestore (reservas pendentes ou confirmadas) */
-  function slotsFor(d){
-    var k = keyOf(d), now = new Date(), list = timesFor(k);
-    if(!list.length) return null;
-    return list.map(function(t){
-      var busy = !!SLOTS[slotKey(k,t)];
-      if(k===keyOf(now) && +t.slice(0,2)*60 + +t.slice(3,5) <= now.getHours()*60+now.getMinutes()+60) busy = true;
-      return {t:t, free:!busy};
-    });
-  }
+  /* disponibilidade real: os períodos ocupados vêm do Firestore (reservas pendentes ou confirmadas) */
+  function slotsFor(d){ return AG.daySlots(agCfg(), keyOf(d), curDur(), SLOTS, new Date()); }
   function dayState(d){
     if(d<today) return 'past';
     var s = slotsFor(d); if(!s) return 'closed';
     var n = s.filter(function(x){ return x.free; }).length;
-    return n===0 ? 'full' : n<=3 ? 'few' : 'free';
+    return n===0 ? 'full' : n<=2 ? 'few' : 'free';
   }
 
   function renderSvc(){
@@ -1079,17 +1082,23 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
       dt = new Date(B.y,B.m,d); st = dayState(dt); sel = (B.day===keyOf(dt));
       h += '<button class="cd '+st+(sel?' sel':'')+'" data-d="'+keyOf(dt)+'"'+((st==='past'||st==='closed'||st==='full')?' disabled':'')+' aria-pressed="'+sel+'" aria-label="'+dayLabel(dt)+'"><b>'+d+'</b><i></i></button>';
     }
-    $('#calGrid').innerHTML = h;
+    var grid = $('#calGrid'), mk = B.y+'-'+B.m;
+    grid.innerHTML = h;
+    if(grid.dataset.mk!==mk){ grid.dataset.mk = mk; replay(grid); }
     $('#calTitle').textContent = MONN[B.m]+' '+B.y;
     var cur = B.y*12+B.m, base = today.getFullYear()*12+today.getMonth();
     $('#calPrev').disabled = cur<=base; $('#calNext').disabled = cur>=base+3;
   }
+  function replay(el){ el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim'); clearTimeout(el._an); el._an = setTimeout(function(){ el.classList.remove('anim'); },1400); }
   function renderTimes(){
     var box = $('#bkTime'), hint = $('#timeHint');
-    if(!B.day){ box.innerHTML = ''; hint.textContent = 'Escolha um dia no calendário para ver os horários livres.'; return; }
-    var d = fromKey(B.day), s = slotsFor(d) || [], n = s.filter(function(x){ return x.free; }).length;
-    hint.textContent = n+' '+(n===1?'horário livre':'horários livres')+' em '+dayLabel(d)+'.';
-    box.innerHTML = s.map(function(x){ return '<button class="opt slot" data-t="'+x.t+'"'+(x.free?'':' disabled')+' aria-pressed="'+(B.time===x.t)+'">'+x.t+'</button>'; }).join('');
+    if(!B.day){ box.innerHTML = ''; box.dataset.k = ''; hint.textContent = 'Escolha um dia no calendário para ver os horários livres.'; return; }
+    var d = fromKey(B.day), s = slotsFor(d) || [], n = s.filter(function(x){ return x.free; }).length, dur = curDur();
+    if(B.time && !s.some(function(x){ return x.free && x.t===B.time; })) B.time = null;
+    hint.textContent = (n ? n+' '+(n===1?'horário livre':'horários livres') : 'Nenhum horário livre')+' em '+dayLabel(d)+(B.svc && (B.opt || !optsFor(B.svc).length) ? ' · duração aproximada: '+AG.fmtDur(dur) : '')+'.';
+    box.innerHTML = s.map(function(x){ return '<button class="opt slot" data-t="'+x.t+'"'+(x.free?'':' disabled')+' aria-pressed="'+(B.time===x.t)+'"><b>'+x.t+'</b><small>'+(x.free?'até '+x.end:x.taken?'ocupado':'encerrado')+'</small></button>'; }).join('');
+    var k = B.day+'|'+dur;
+    if(box.dataset.k!==k){ box.dataset.k = k; replay(box); }
   }
   function renderSummary(){
     var p = profileOf(), s = SERVICES.filter(function(x){ return x.id===B.svc; })[0];
@@ -1097,7 +1106,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
     var o = optsFor(B.svc).filter(function(x){return x.id===B.opt;})[0];
     $('#sumOpt').textContent = o ? o.n : '—'; $('#sumPrice').textContent = o ? (o.p||'sob consulta') : '—';
     $('#sumDay').textContent = B.day ? dayLabel(fromKey(B.day)) : '—';
-    $('#sumTime').textContent = B.time || '—';
+    $('#sumTime').textContent = B.time ? B.time+' às '+AG.toT(AG.toMin(B.time)+curDur()) : '—';
     $('#sumWho').textContent = p ? p.nome+' '+p.sobrenome : '—';
     $('#sumTel').textContent = p ? (p.wa ? 'WhatsApp ' : 'Telefone ')+p.tel : '—';
   }
@@ -1177,8 +1186,8 @@ function renderMine(){
   };
 
   /* escolhas e confirmação */
-  $('#bkSvc').addEventListener('click',function(e){ var b = e.target.closest('[data-svc]'); if(!b) return; B.svc = b.dataset.svc; B.opt = null; renderSvc(); renderOpts(); renderSummary(); });
-  $('#bkOpt').addEventListener('click',function(e){ var b = e.target.closest('[data-opt]'); if(!b) return; B.opt = b.dataset.opt; renderOpts(); renderSummary(); });
+  $('#bkSvc').addEventListener('click',function(e){ var b = e.target.closest('[data-svc]'); if(!b) return; B.svc = b.dataset.svc; B.opt = null; renderSvc(); renderOpts(); renderCal(); renderTimes(); renderSummary(); });
+  $('#bkOpt').addEventListener('click',function(e){ var b = e.target.closest('[data-opt]'); if(!b) return; B.opt = b.dataset.opt; renderOpts(); renderCal(); renderTimes(); renderSummary(); });
   $('#calGrid').addEventListener('click',function(e){ var b = e.target.closest('.cd[data-d]'); if(!b || b.disabled) return; B.day = b.dataset.d; B.time = null; renderCal(); renderTimes(); renderSummary(); });
   $('#bkTime').addEventListener('click',function(e){ var b = e.target.closest('[data-t]'); if(!b || b.disabled) return; B.time = b.dataset.t; renderTimes(); renderSummary(); });
   function shiftMonth(n){ var d = new Date(B.y,B.m+n,1); B.y = d.getFullYear(); B.m = d.getMonth(); renderCal(); }
@@ -1200,21 +1209,31 @@ function onAct(e){
     if(!B.day) return err.textContent = 'Escolha o dia no calendário.';
     if(!B.time) return err.textContent = 'Escolha o horário.';
     if(!db || !B.user.uid) return err.textContent = 'Não foi possível reservar agora. Entre com sua conta Google e tente de novo.';
-    if(SLOTS[slotKey(B.day,B.time)]){ B.time = null; renderTimes(); renderSummary(); return err.textContent = 'Esse horário acabou de ser ocupado. Escolha outro.'; }
+    var taken = function(){ B.time = null; renderCal(); renderTimes(); renderSummary(); btn.disabled = false; err.textContent = 'Esse horário acabou de ser ocupado. Escolha outro.'; };
+    var day = B.day, time = B.time, dur = curDur();
+    var free = function(){ return (AG.daySlots(agCfg(),day,dur,SLOTS,new Date())||[]).some(function(x){ return x.free && x.t===time; }); };
+    if(!free()) return taken();
     var s = SERVICES.filter(function(x){ return x.id===B.svc; })[0], ref = db.collection('bookings').doc();
-    var data = {uid:B.user.uid,email:B.user.email,nome:p.nome,sobrenome:p.sobrenome,tel:p.tel,wa:p.wa,svc:s.id,svcName:s.t,date:B.day,t:B.time,status:'pendente',createdAt:Date.now()};
+    var data = {uid:B.user.uid,email:B.user.email,nome:p.nome,sobrenome:p.sobrenome,tel:p.tel,wa:p.wa,svc:s.id,svcName:s.t,date:day,t:time,status:'pendente',createdAt:Date.now()};
     if(o){ data.opt = o.n; if(o.p) data.price = o.p; }
-    var batch = db.batch();
-    batch.set(db.doc('slots/'+slotKey(B.day,B.time)),{date:B.day,t:B.time,status:'pendente',uid:B.user.uid,bid:ref.id});
-    batch.set(ref,data);
     btn.disabled = true; err.textContent = '';
-    batch.commit().then(function(){
-      data.id = ref.id; lastStatus[ref.id] = 'pendente'; B.done = {id:ref.id, data:data}; B.day = B.time = B.svc = B.opt = null;
-      btn.disabled = false; renderBook(); toast('Horário reservado. Agora confirme pelo WhatsApp'); window.scrollTo(0,0);
+    /* releitura do dia no servidor antes de gravar, para não sobrepor a reserva de outra pessoa */
+    db.collection('slots').where('date','==',day).get({source:'server'}).then(function(q){
+      Object.keys(SLOTS).forEach(function(k){ if(SLOTS[k].date===day) delete SLOTS[k]; });
+      q.forEach(function(d){ SLOTS[d.id] = d.data(); });
+      if(!free()) return taken();
+      return AG.commit(function(withDur){
+        var batch = db.batch(), slot = {date:day,t:time,status:'pendente',uid:B.user.uid,bid:ref.id}, bk = Object.assign({},data);
+        if(withDur){ slot.dur = dur; bk.dur = dur; }
+        batch.set(db.doc('slots/'+slotKey(day,time)),slot); batch.set(ref,bk);
+        return batch;
+      }).then(function(){
+        data.dur = dur; data.id = ref.id; lastStatus[ref.id] = 'pendente'; B.done = {id:ref.id, data:data}; B.day = B.time = B.svc = B.opt = null;
+        btn.disabled = false; renderBook(); toast('Horário reservado. Agora confirme pelo WhatsApp'); window.scrollTo(0,0);
+      });
     }).catch(function(e){
-      btn.disabled = false;
-      if(e && e.code==='permission-denied'){ B.time = null; renderTimes(); renderSummary(); err.textContent = 'Esse horário acabou de ser ocupado. Escolha outro.'; }
-      else err.textContent = 'Não foi possível reservar: '+((e && e.message) || e);
+      if(e && e.code==='permission-denied') return taken();
+      btn.disabled = false; err.textContent = 'Não foi possível reservar: '+((e && e.message) || e);
     });
   };
 
@@ -1237,7 +1256,48 @@ function onAct(e){
   }
   window.addEventListener('hashchange',route);
   initFirebase(); route();
-  window.__bookRefresh = function(){ if(isBook()) renderBook(); };
+  window.__bookRefresh = function(){ if(isBook()) renderBook(); renderNext(); };
+
+  /* "Próximo horário livre": calculado em tempo real */
+  var PUB = null, NEXT = null, pubErr = false;
+  function renderNext(){
+    var chip = $('.chip-float'); if(!chip) return;
+    var title = $('b',chip), sub = $('small',chip);
+    if(!PUB){
+      NEXT = null; title.textContent = pubErr ? 'Agenda online' : 'Próximo horário livre';
+      sub.textContent = pubErr ? 'Toque para ver os horários' : 'Consultando a agenda…';
+      chip.classList.toggle('loading',!pubErr); return;
+    }
+    chip.classList.remove('loading');
+    var n = AG.nextFree(agCfg(), durFor(null,null), PUB, new Date(), 90);
+    var txt = n ? AG.nextLabel(n) : 'Consulte pelo WhatsApp';
+    NEXT = n; title.textContent = 'Próximo horário livre';
+    if(sub.textContent!==txt){ sub.textContent = txt; sub.classList.remove('flip'); void sub.offsetWidth; sub.classList.add('flip'); }
+  }
+  var pubUnsub = null;
+  function watchPublic(){
+    if(!db){ pubErr = true; return renderNext(); }
+    if(pubUnsub) pubUnsub();
+    pubUnsub = db.collection('slots').where('date','>=',keyOf(new Date())).onSnapshot(function(s){
+      var m = {}; s.forEach(function(d){ m[d.id] = d.data(); }); PUB = m; pubErr = false; renderNext();
+    }, function(){ PUB = null; pubErr = true; pubUnsub = null; renderNext(); });
+  }
+  (function(){
+    var chip = $('.chip-float'); if(!chip) return;
+    chip.setAttribute('role','button'); chip.setAttribute('tabindex','0');
+    var openNext = function(){
+      if(ADM) return;
+      if(NEXT){ B.day = NEXT.k; B.time = NEXT.t; var d = fromKey(NEXT.k); B.y = d.getFullYear(); B.m = d.getMonth(); }
+      goBook();
+    };
+    chip.addEventListener('click',openNext);
+    chip.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openNext(); } });
+    watchPublic(); renderNext();
+    /* se a leitura exigir login, tenta de novo quando a pessoa entrar ou sair */
+    if(fbAuth) fbAuth.onAuthStateChanged(function(){ if(!pubUnsub) watchPublic(); });
+    var day = keyOf(new Date());
+    setInterval(function(){ var k = keyOf(new Date()); if(k!==day){ day = k; today = new Date(); today.setHours(0,0,0,0); watchPublic(); } renderNext(); if(isBook() && B.day && !ADM) renderTimes(); },30000);
+  })();
 
   /* cabeçalho e brilho do mouse */
   var head = $('#head');
@@ -1503,4 +1563,5 @@ function onAct(e){
 
 
 
+<script src="painel/animacoes.js"></script>
 </body></html>
