@@ -80,14 +80,15 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
   var ID = new URLSearchParams(location.search).get('b');
   var views = ['load', 'login', 'msg', 'ok'];
   var show = function (v) { views.forEach(function (n) { $('#v-' + n).hidden = n !== v; }); };
-  var RET = location.pathname + location.search;
-  var clean = function () { try { sessionStorage.setItem('ma_return', RET); history.replaceState(null, '', '/'); } catch (e) {} };
+  /* a barra de endereço mostra só o link curto: /?b=CODIGO */
+  var clean = function () { try { history.replaceState(null, '', location.pathname.replace(/[^\/]*$/, '') + (ID ? '?b=' + encodeURIComponent(ID) : '')); } catch (e) {} };
+  clean();
   var msg = function (h, p, kind, out) { clean(); $('#msgH').textContent = h; $('#msgP').textContent = p; $('#msgSeal').className = 'seal ' + (kind || 'bad'); $('#msgOut').hidden = !out; show('msg'); };
 
   if (!ID) return msg('Link inválido', 'Este link de confirmação está incompleto. Peça à cliente para enviar novamente.');
   if (!window.firebase || !window.FB_CFG) return msg('Sem conexão', 'Não foi possível carregar o Firebase. Verifique a internet e tente de novo.');
   firebase.initializeApp(window.FB_CFG);
-  var auth = firebase.auth(), db = firebase.firestore(), OWNER = (window.OWNER_EMAIL || '').toLowerCase(), me = '', B = null;
+  var auth = firebase.auth(), db = firebase.firestore(), OWNER = (window.OWNER_EMAIL || '').toLowerCase(), me = '', B = null, LIST = [];
 
   $('#go').onclick = function () { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function (e) { UI.alert(e.message, { kind: 'error', title: 'Não foi possível entrar' }); }); };
   $('#msgOut').onclick = function () { auth.signOut(); };
@@ -99,8 +100,11 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
   }
   function render(b, note) {
     B = b; clean(); show('ok');
-    var ok = b.status === 'confirmado';
-    $('#okSum').innerHTML = [['Cliente', b.nome + ' ' + b.sobrenome], ['Serviço', b.svcName + (b.opt ? ' · ' + b.opt : '')]].concat(b.price ? [['Valor', b.price]] : [], [['Dia', fmtD(b.date)], ['Horário', b.t], ['Contato', (b.wa ? 'WhatsApp ' : 'Telefone ') + b.tel]])
+    var ok = b.status === 'confirmado', many = b.items.length > 1;
+    $('#okSum').innerHTML = [['Cliente', b.nome + ' ' + b.sobrenome], ['Dia', fmtD(b.date)]].concat(
+      many ? b.items.map(function (x) { return [x.t, x.name + (x.price ? ' · ' + x.price : '')]; }).concat([['Total', b.price]])
+        : [['Serviço', b.items[0].name], ['Horário', b.t]].concat(b.price ? [['Valor', b.price]] : []),
+      [['Contato', (b.wa ? 'WhatsApp ' : 'Telefone ') + b.tel]])
       .map(function (r) { return '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     $('#okStt').textContent = note;
     $('#bCx').hidden = !ok;
@@ -108,7 +112,8 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
     if (b.wa) {
       var n = String(b.tel).replace(/\D/g, ''); if (n.length <= 11) n = '55' + n;
       var site = new URL('index.html#agendar', location.href).href;
-      var t = 'Olá, ' + b.nome + '! Seu agendamento está confirmado \u2705\n\n\uD83D\uDC87 ' + b.svcName + (b.opt ? ' · ' + b.opt : '') + (b.price ? '\n\uD83D\uDCB0 ' + b.price : '') + '\n\uD83D\uDCC5 ' + fmtD(b.date) + '\n\u23F0 ' + b.t + '\n\nVocê pode ver e imprimir a sua comanda aqui: ' + site + '\n\nTe esperamos! – Marta Andreolli';
+      var what = b.items.map(function (x) { return '\u23F0 ' + x.t + ' - ' + x.name; }).join('\n');
+      var t = 'Olá, ' + b.nome + '! Seu agendamento está confirmado \u2705\n\n\uD83D\uDCC5 ' + fmtD(b.date) + '\n' + what + (b.price ? '\n\uD83D\uDCB0 ' + b.price : '') + '\n\nVocê pode ver e imprimir a sua comanda aqui: ' + site + '\n\nTe esperamos! – Marta Andreolli';
       wa.href = waUrl(n, t); wa.hidden = false;
     } else wa.hidden = true;
   }
@@ -117,8 +122,10 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
     if (!B || !(await UI.confirm('O horário de ' + B.nome + ' será liberado na agenda.', { title: 'Cancelar agendamento?', ok: 'Cancelar agendamento', cancel: 'Manter', danger: true }))) return;
     try {
       var batch = db.batch();
-      batch.update(db.doc('bookings/' + B.id), { status: 'cancelado', cancelledAt: Date.now(), cancelledBy: me });
-      batch.delete(db.doc('slots/' + B.date + '_' + B.t.replace(':', '')));
+      LIST.filter(function (x) { return x.status !== 'cancelado'; }).forEach(function (x) {
+        batch.update(db.doc('bookings/' + x.id), { status: 'cancelado', cancelledAt: Date.now(), cancelledBy: me });
+        batch.delete(db.doc('slots/' + x.date + '_' + x.t.replace(':', '')));
+      });
       await batch.commit();
       msg('Agendamento cancelado', 'O horário foi liberado na agenda.', 'warn');
     } catch (e) { UI.alert(e.message, { kind: 'error' }); }
@@ -132,16 +139,28 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
       var ref = db.doc('bookings/' + ID), s = await ref.get();
       if (!s.exists) return msg('Agendamento não encontrado', 'Esse agendamento não existe mais ou o link está errado.');
       var b = Object.assign({ id: s.id }, s.data());
-      if (b.status === 'cancelado') return msg('Agendamento cancelado', b.nome + ' cancelou este horário (' + fmtD(b.date) + ', ' + b.t + ').', 'warn');
-      if (b.status === 'confirmado') return render(b, 'Já estava confirmado');
+      /* serviços reservados juntos são confirmados juntos */
+      LIST = [b];
+      if (b.createdAt) {
+        var q = await db.collection('bookings').where('createdAt', '==', b.createdAt).get();
+        LIST = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.uid === b.uid; });
+      }
+      var all = AG.merge(LIST);
+      if (all.status === 'cancelado') return msg('Agendamento cancelado', b.nome + ' cancelou este agendamento (' + fmtD(b.date) + ', ' + all.t + ').', 'warn');
+      if (all.status === 'confirmado') return render(all, 'Já estava confirmado');
+      var pend = LIST.filter(function (x) { return x.status === 'pendente'; });
       await AG.commit(function (withDur) {
-        var batch = db.batch(), slot = { date: b.date, t: b.t, status: 'confirmado', uid: b.uid, bid: b.id };
-        if (withDur && b.dur) slot.dur = b.dur;
-        batch.update(ref, { status: 'confirmado', confirmedAt: Date.now(), confirmedBy: me });
-        batch.set(db.doc('slots/' + b.date + '_' + b.t.replace(':', '')), slot);
+        var batch = db.batch();
+        pend.forEach(function (x) {
+          var slot = { date: x.date, t: x.t, status: 'confirmado', uid: x.uid, bid: x.id };
+          if (withDur && x.dur) slot.dur = x.dur;
+          batch.update(db.doc('bookings/' + x.id), { status: 'confirmado', confirmedAt: Date.now(), confirmedBy: me });
+          batch.set(db.doc('slots/' + x.date + '_' + x.t.replace(':', '')), slot);
+        });
         return batch;
       });
-      b.status = 'confirmado'; render(b, 'Confirmado agora');
+      pend.forEach(function (x) { x.status = 'confirmado'; });
+      render(AG.merge(LIST), 'Confirmado agora');
     } catch (e) { msg('Não foi possível confirmar', e.message); }
   });
 })();
