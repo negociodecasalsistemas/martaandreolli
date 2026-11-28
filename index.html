@@ -1,7 +1,7 @@
 <!doctype html><html><head>
 <script>
-/* link curto de confirmação: /?b=CODIGO */
-if(/[?&]b=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.search)){ location.replace('confirmar.html'+location.search); }
+/* link curto: /?b=CODIGO (confirmar, vem do WhatsApp) e /?v=CODIGO (verificar, vem do QR Code da comanda) */
+if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.search)){ location.replace('confirmar.html'+location.search); }
 </script>
 <script>
 /* Painel e confirmação mostram só o domínio na barra. Se a pessoa RECARREGAR (F5) essa tela, volta para ela em vez da página inicial. */
@@ -28,6 +28,7 @@ if(/[?&]b=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.search))
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="painel/google-sync.js"></script>
 <script src="painel/ui.js"></script>
+<script src="painel/qr.js"></script>
 <script src="painel/comanda.js"></script>
 <script src="painel/agenda.js"></script>
 <link rel="stylesheet" href="painel/animacoes.css">
@@ -1037,6 +1038,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
       +'\u2705 Para confirmar este agendamento, toque no link:\n'+confirmUrl(b.id);
     return window.waUrl ? waUrl(waNumber(), msg) : 'https://wa.me/'+waNumber()+'?text='+encodeURIComponent(msg);
   }
+  window.maWaLink = function(id){ var b = findB(id); return b && b.status==='pendente' ? waLink(b) : ''; };
   /* todas as reservas feitas junto com a de código "id" */
   function groupOf(id){
     var all = MY.concat(B.done ? B.done.list.filter(function(d){ return !MY.some(function(m){return m.id===d.id;}); }) : []);
@@ -1069,8 +1071,8 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
   }
   function renderDone(){
     var box = $('#bkDone'), d = B.done; box.hidden = !d; if(!d) return;
-    var b = findB(d.id) || AG.merge(d.list), ok = b.status==='confirmado', no = b.status==='cancelado', many = b.items.length>1;
-    $('#bkStt').className = 'stt'+(ok?' ok':no?' no':''); $('#bkStt').textContent = ok?'Confirmado':no?'Cancelado':'Aguardando confirmação';
+    var b = findB(d.id) || AG.merge(d.list), att = b.status==='compareceu', ok = b.status==='confirmado' || att, no = b.status==='cancelado', many = b.items.length>1;
+    $('#bkStt').className = 'stt'+(ok?' ok':no?' no':''); $('#bkStt').textContent = att?'Compareceu':ok?'Confirmado':no?'Cancelado':'Aguardando confirmação';
     $('#bkDoneH').textContent = ok?'Agendamento confirmado':no?'Agendamento cancelado':'Falta só um passo';
     $('#bkDoneTxt').textContent = ok ? 'Tudo certo, '+b.nome+'! '+(many?'Seus horários estão garantidos.':'Seu horário está garantido.')+' Imprima a sua comanda abaixo ou guarde esta tela.'
       : no ? (many?'Estes horários foram liberados.':'Este horário foi liberado.')
@@ -1186,11 +1188,11 @@ function renderMine(){
     var k = keyOf(today), mine = AG.groups(MY.filter(function(b){ return b.status!=='cancelado' && b.date>=k; })).map(AG.merge);
     $('#mineBox').hidden = !mine.length;
     $('#mineList').innerHTML = mine.map(function(b){
-      var ok = b.status==='confirmado';
+      var att = b.status==='compareceu', ok = b.status==='confirmado' || att;
       var what = b.items.length>1 ? b.items.map(function(x){ return esc(x.t+' · '+x.name); }).join('<br>')+'<br>Total: '+esc(b.price) : esc(b.items[0].name+(b.price?' · '+b.price:''));
-      return '<div class="mrow"><span><b>'+dayLabel(fromKey(b.date))+' · '+b.t+'</b><br><small>'+what+'</small> <i class="stt'+(ok?' ok':'')+'">'+(ok?'Confirmado':'Aguardando')+'</i></span>'
+      return '<div class="mrow"><span><b>'+dayLabel(fromKey(b.date))+' · '+b.t+'</b><br><small>'+what+'</small> <i class="stt'+(ok?' ok':'')+'">'+(att?'Compareceu':ok?'Confirmado':'Aguardando')+'</i></span>'
         +'<span class="macts">'+(ok?'<button type="button" data-print="'+b.id+'">Imprimir</button>':'<a class="wal" target="_blank" rel="noopener" href="'+waLink(b)+'">Confirmar por WhatsApp</a>')
-        +'<button type="button" data-cancel="'+b.id+'">Cancelar</button></span></div>';
+        +(att?'':'<button type="button" data-cancel="'+b.id+'">Cancelar</button>')+'</span></div>';
     }).join('');
   }
   function renderBook(){
@@ -1665,5 +1667,6 @@ function onAct(e){
 
 
 
+<script src="painel/notificacoes.js"></script>
 <script src="painel/animacoes.js"></script>
 </body></html>
