@@ -81,17 +81,6 @@
     $$('.proof b').forEach(function (el) { count.observe(el); });
   }
 
-  /* pétalas flutuando no topo */
-  var hero = $('#hero');
-  if (hero) {
-    hero.style.overflow = 'hidden';
-    for (var i = 0; i < (window.innerWidth < 620 ? 7 : 14); i++) {
-      var p = make('span', 'fx-spark'); p.setAttribute('aria-hidden', 'true');
-      p.style.cssText = '--s:' + (6 + Math.random() * 10) + 'px;--x:' + (Math.random() * 100) + '%;--t:' + (9 + Math.random() * 9) + 's;--w:' + (-Math.random() * 14) + 's;--dx:' + (Math.random() * 160 - 80) + 'px';
-      hero.appendChild(p);
-    }
-  }
-
   /* inclinação 3D que segue o mouse */
   if (fine) {
     var tilted = null;

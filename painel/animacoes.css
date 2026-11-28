@@ -34,8 +34,6 @@ html.fx .arch .pic{animation:fx-kenburns 18s ease-in-out infinite alternate}
 @keyframes fx-kenburns{to{transform:scale(1.13) translate(-2%,-1.5%)}}
 html.fx .hero .rise{animation-delay:1.25s}
 html.fx .hero .rise:nth-child(2){animation-delay:1.35s}html.fx .hero .rise:nth-child(3){animation-delay:1.45s}html.fx .hero .rise:nth-child(4){animation-delay:1.55s}html.fx .hero .rise:nth-child(5){animation-delay:1.65s}
-.fx-spark{position:absolute;pointer-events:none;width:var(--s);height:var(--s);left:var(--x);bottom:-20px;border-radius:50% 0 50% 50%;background:var(--grad);opacity:0;animation:fx-petal var(--t) linear var(--w) infinite}
-@keyframes fx-petal{10%{opacity:.5}80%{opacity:.25}to{translate:var(--dx) -620px;rotate:420deg;opacity:0}}
 
 /* próximo horário livre */
 .chip-float{cursor:pointer;z-index:2}
@@ -89,5 +87,5 @@ html.fx .slot[aria-pressed="true"],html.fx .cd.sel{animation:fx-select .45s var(
 html.fx .step.on b{animation:fx-ring 2s ease-out infinite}
 @keyframes fx-ring{0%{box-shadow:0 0 0 0 rgba(160,112,74,.55)}100%{box-shadow:0 0 0 10px rgba(160,112,74,0)}}
 
-@media (prefers-reduced-motion:reduce){.fx-intro,.fx-spark{display:none}}
+@media (prefers-reduced-motion:reduce){.fx-intro{display:none}}
 html.fx main,html.fx footer{overflow-x:clip}
