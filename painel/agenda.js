@@ -1,7 +1,7 @@
 /* Motor de horários (usado pelo site, pelo painel e pela página de confirmação).
    Calcula a grade do dia, a duração de cada serviço, os conflitos e o próximo horário livre. */
 (function (root) {
-  var DEF = { mode: 'fixo', start: '08:00', last: '18:00', close: '20:00', step: 120, lead: 60, week: [0, 1, 2, 3, 4, 5, 6] };
+  var DEF = { durMode: 'fixa', each: 120, mode: 'fixo', start: '08:00', last: '18:00', close: '20:00', step: 120, lead: 60, week: [0, 1, 2, 3, 4, 5, 6] };
   var WD = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 
   var pad = function (n) { return ('0' + n).slice(-2); };
@@ -35,6 +35,8 @@
       last: isTime(h.last) ? h.last : DEF.last,
       close: h.close === '' ? '' : isTime(h.close) ? h.close : DEF.close,
       step: step,
+      durMode: h.durMode === 'servico' ? 'servico' : 'fixa',
+      each: +h.each >= 5 ? +h.each : DEF.each,
       lead: h.lead === 0 || +h.lead > 0 ? +h.lead : DEF.lead,
       week: Array.isArray(h.week) ? h.week : DEF.week,
       def: Array.isArray(h.def) ? h.def : [],
@@ -56,6 +58,76 @@
       }
     }
     return parseDur(s && s.dur) || fallback || DEF.step;
+  }
+
+  /* duração usada na agenda: fixa por serviço (padrão, 2h) ou a cadastrada em cada serviço */
+  function durFor(c, svcId, optId, services, works) {
+    return c.durMode === 'fixa' ? c.each : durationOf(svcId, optId, services, works, c.step);
+  }
+
+  /* encaixa vários serviços em sequência: o 1º no horário "base" e os demais nos próximos horários livres do mesmo dia */
+  function plan(c, k, durs, slots, now, base) {
+    var tmp = {}, out = [], after = 0;
+    Object.keys(slots || {}).forEach(function (id) { tmp[id] = slots[id]; });
+    for (var i = 0; i < durs.length; i++) {
+      var list = daySlots(c, k, durs[i], tmp, now) || [];
+      var hit = list.filter(function (x) { return x.free && (i ? toMin(x.t) >= after : x.t === base); })[0];
+      if (!hit) return null;
+      out.push({ t: hit.t, end: hit.end, dur: durs[i] });
+      tmp['plan' + i] = { date: k, t: hit.t, dur: durs[i] };
+      after = toMin(hit.t) + durs[i];
+    }
+    return out;
+  }
+  /* horários que a cliente pode escolher como base; "fits" = todos os serviços cabem a partir dele */
+  function bases(c, k, durs, slots, now) {
+    var l = daySlots(c, k, durs[0], slots, now);
+    return l && l.map(function (x) { x.fits = x.free && !!plan(c, k, durs, slots, now, x.t); return x; });
+  }
+  function nextPlan(c, durs, slots, now, fromK, maxDays) {
+    var f = fromKey(fromK);
+    for (var i = 0; i <= (maxDays || 90); i++) {
+      var k = keyOf(new Date(f.getFullYear(), f.getMonth(), f.getDate() + i));
+      var hit = (bases(c, k, durs, slots, now) || []).filter(function (x) { return x.fits; })[0];
+      if (hit) return { k: k, t: hit.t };
+    }
+    return null;
+  }
+
+  /* soma dos valores escritos como texto ("a partir de R$ 120") */
+  function total(prices) {
+    var sum = 0, known = 0, missing = 0, from = false;
+    (prices || []).forEach(function (p) {
+      var all = String(p || '').match(/R\$\s*\d+(?:\.\d{3})*(?:,\d{1,2})?/gi);
+      if (!all) { missing++; return; }
+      known++; sum += parseFloat(all[0].replace(/[^\d,]/g, '').replace(',', '.'));
+      if (all.length > 1 || /partir/i.test(p)) from = true;
+    });
+    if (!known) return 'sob consulta';
+    var v = 'R$ ' + sum.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.').replace(/,00$/, '');
+    return (from ? 'a partir de ' : '') + v + (missing ? ' + ' + missing + (missing > 1 ? ' itens' : ' item') + ' sob consulta' : '');
+  }
+
+  /* reservas feitas juntas têm a mesma conta e o mesmo instante de criação */
+  var groupKey = function (b) { return b.uid + '|' + (b.createdAt || b.id); };
+  function groups(list) {
+    var m = {}, out = [];
+    (list || []).slice().sort(function (a, b) { return (a.date + a.t) < (b.date + b.t) ? -1 : 1; }).forEach(function (b) {
+      var k = groupKey(b); if (!m[k]) out.push(m[k] = []); m[k].push(b);
+    });
+    return out;
+  }
+  /* junta um grupo em um "agendamento" só, para mensagens, telas e comanda */
+  function merge(list) {
+    var act = list.filter(function (b) { return b.status !== 'cancelado'; }), l = (act.length ? act : list).slice().sort(function (a, b) { return a.t < b.t ? -1 : 1; });
+    var out = {}; Object.keys(l[0]).forEach(function (k) { out[k] = l[0][k]; });
+    out.status = !act.length ? 'cancelado' : act.every(function (b) { return b.status === 'confirmado'; }) ? 'confirmado' : 'pendente';
+    out.items = l.map(function (b) { return { t: b.t, name: b.svcName + (b.opt ? ' · ' + b.opt : ''), price: b.price || '' }; });
+    if (l.length > 1) {
+      out.svcName = out.items.map(function (x) { return x.name; }).join(' + '); delete out.opt;
+      out.price = total(out.items.map(function (x) { return x.price; }));
+    }
+    return out;
   }
 
   /* períodos ocupados de um dia, a partir dos documentos "slots" */
@@ -126,6 +198,6 @@
     });
   }
 
-  var api = { DEF: DEF, parseDur: parseDur, fmtDur: fmtDur, config: config, durationOf: durationOf, busyOf: busyOf, clash: clash, daySlots: daySlots, nextFree: nextFree, nextLabel: nextLabel, toMin: toMin, toT: toT, keyOf: keyOf, commit: commit };
+  var api = { durFor: durFor, plan: plan, bases: bases, nextPlan: nextPlan, total: total, groupKey: groupKey, groups: groups, merge: merge, DEF: DEF, parseDur: parseDur, fmtDur: fmtDur, config: config, durationOf: durationOf, busyOf: busyOf, clash: clash, daySlots: daySlots, nextFree: nextFree, nextLabel: nextLabel, toMin: toMin, toT: toT, keyOf: keyOf, commit: commit };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AG = api;
 })(this);

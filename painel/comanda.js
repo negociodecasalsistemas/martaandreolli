@@ -36,14 +36,13 @@
     var p = String(b.date).split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
     var code = String(b.id || '').slice(-6).toUpperCase();
     var contato = (b.wa ? 'WhatsApp ' : 'Telefone ') + (b.tel || '');
-    var rows = [
-      ['Cliente', (b.nome || '') + ' ' + (b.sobrenome || '')],
-      ['Serviço', (b.svcName || '') + (b.opt ? ' · ' + b.opt : '')],
-      b.price ? ['Valor', b.price] : null,
-      ['Data', DAYN[dt.getDay()] + ', ' + dt.getDate() + ' de ' + MONN[dt.getMonth()] + ' de ' + dt.getFullYear()],
-      ['Horário', b.t],
-      ['Contato', contato]
-    ].filter(Boolean).map(function (r) { return '<tr><th>' + e(r[0]) + '</th><td' + (r[0] === 'Valor' ? ' class="val"' : '') + '>' + e(r[1]) + '</td></tr>'; }).join('');
+    var many = !!(b.items && b.items.length > 1);
+    var rows = [['Cliente', (b.nome || '') + ' ' + (b.sobrenome || '')]].concat(
+      many ? b.items.map(function (x) { return [x.t, x.name + (x.price ? ' — ' + x.price : '')]; }).concat([['Total', b.price]])
+        : [['Serviço', (b.svcName || '') + (b.opt ? ' · ' + b.opt : '')], b.price ? ['Valor', b.price] : null],
+      [['Data', DAYN[dt.getDay()] + ', ' + dt.getDate() + ' de ' + MONN[dt.getMonth()] + ' de ' + dt.getFullYear()],
+        many ? null : ['Horário', b.t], ['Contato', contato]]
+    ).filter(Boolean).map(function (r) { return '<tr><th>' + e(r[0]) + '</th><td' + (r[0] === 'Valor' || r[0] === 'Total' ? ' class="val"' : '') + '>' + e(r[1]) + '</td></tr>'; }).join('');
 
     return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Comanda · Marta Andreolli</title>'
       + '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">'
@@ -79,14 +78,15 @@
       + '.code{margin-top:4mm;font-size:2.5mm;letter-spacing:.22em;text-transform:uppercase;color:#b9a590}'
       + '.thanks{margin-top:3mm;font:italic 500 5mm/1 "Cormorant Garamond",Georgia,serif;color:#8f5f3a}'
       + '.in>*{flex-shrink:0}.in>.orn{margin:3.5mm 0}.in>.when{margin:4mm 0 2mm}th,td{line-height:1.3}.in>.foot{padding-top:3mm}'
+      + (many ? 'td{font-size:3mm;padding:1.7mm 0}th{padding:1.9mm 0}td.val{font-size:5mm}.orn{margin:3mm 0}h1{font-size:8.5mm;margin-top:1mm}.when{margin:3mm 0 1mm}.when>div{padding:2.5mm 8mm}.when b{font-size:11mm}.note{font-size:2.6mm}' : '')
       + '</style></head><body><div class="sheet"><div class="frame"></div><div class="in">'
       + '<div class="mono">M</div><div class="brand">Marta Andreolli</div><div class="tag">Studio de beleza</div>'
       + '<div class="orn"><i></i><b></b><i></i></div>'
-      + (ok ? '<div class="seal"><svg viewBox="0 0 16 16" width="7mm" height="7mm" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg></div>' : '')
+      + (ok && !many ? '<div class="seal"><svg viewBox="0 0 16 16" width="7mm" height="7mm" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg></div>' : '')
       + '<h1>' + (ok ? 'Agendamento confirmado' : 'Agendamento reservado') + '</h1>'
       + '<p class="hi">' + (ok ? 'Tudo certo, ' + e(b.nome) + '! Seu horário está garantido. Apresente esta comanda ao chegar.' : 'Olá, ' + e(b.nome) + '. Seu horário está reservado e aguarda a confirmação do studio.') + '</p>'
       + '<div class="when"><div class="d"><small>' + e(MONN[dt.getMonth()].slice(0, 3)) + '</small><b>' + ('0' + dt.getDate()).slice(-2) + '</b><em>' + e(DAYN[dt.getDay()]) + '</em></div>'
-      + '<div><small>Horário</small><b>' + e(b.t) + '</b><em>' + e(b.svcName || '') + '</em></div></div>'
+      + '<div><small>' + (many ? 'Início' : 'Horário') + '</small><b>' + e(b.t) + '</b><em>' + e(many ? b.items.length + ' serviços' : b.svcName || '') + '</em></div></div>'
       + '<table>' + rows + '</table>'
       + '<div class="foot"><p class="note">Chegue com alguns minutos de antecedência. Se houver qualquer imprevisto, avise com antecedência pelo WhatsApp para podermos reorganizar a agenda.</p>'
       + '<div class="addr">' + e(parts[0]) + (parts.length > 1 ? '<span>' + e(parts.slice(1).join(' · ')) + '</span>' : '') + '<span>' + e(tel) + '</span></div>'
