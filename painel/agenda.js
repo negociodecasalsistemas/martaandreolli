@@ -121,7 +121,10 @@
   function merge(list) {
     var act = list.filter(function (b) { return b.status !== 'cancelado'; }), l = (act.length ? act : list).slice().sort(function (a, b) { return a.t < b.t ? -1 : 1; });
     var out = {}; Object.keys(l[0]).forEach(function (k) { out[k] = l[0][k]; });
-    out.status = !act.length ? 'cancelado' : act.every(function (b) { return b.status === 'confirmado'; }) ? 'confirmado' : 'pendente';
+    /* compareceu = a cliente já foi atendida (validado pelo QR Code da comanda ou pelo painel) */
+    out.status = !act.length ? 'cancelado'
+      : act.every(function (b) { return b.status === 'compareceu'; }) ? 'compareceu'
+      : act.every(function (b) { return b.status === 'confirmado' || b.status === 'compareceu'; }) ? 'confirmado' : 'pendente';
     out.items = l.map(function (b) { return { t: b.t, name: b.svcName + (b.opt ? ' · ' + b.opt : ''), price: b.price || '' }; });
     if (l.length > 1) {
       out.svcName = out.items.map(function (x) { return x.name; }).join(' + '); delete out.opt;

@@ -60,7 +60,13 @@ html.fx .about-art{animation:fx-blob 12s ease-in-out infinite alternate}
 @keyframes fx-blob{50%{border-radius:200px 36px 36px 36px}100%{border-radius:36px 200px 36px 36px}}
 html.fx .band .box{background:linear-gradient(120deg,#16120f,#3b2718,#16120f,#2a1c12);background-size:300% 300%;animation:fx-grad 12s ease infinite}
 @keyframes fx-grad{50%{background-position:100% 50%}}
-html.fx .loc-ic .ico{animation:fx-bob 4s ease-in-out infinite}
+/* ícones de endereço/horários/telefone: o quadradinho inteiro flutua junto com o ícone (antes só o desenho se mexia dentro do quadrado parado).
+   Sai da posição de repouso para cima e volta, e cada linha começa em um ponto diferente para não subirem todas juntas. */
+html.fx .loc-ic{animation:fx-float 3.6s ease-in-out infinite;will-change:translate}
+html.fx .loc-row:nth-child(2) .loc-ic{animation-delay:-1.2s}
+html.fx .loc-row:nth-child(3) .loc-ic{animation-delay:-2.4s}
+html.fx .loc-row:hover .loc-ic{animation-play-state:paused}
+@keyframes fx-float{0%,100%{translate:0 0}50%{translate:0 -9px}}
 html.fx .logo i{animation:fx-mono .8s var(--ease) both}
 .nav a.fx-now{color:var(--purple-deep)}.nav a.fx-now::after{transform:scaleX(1)}
 html.fx .filters .pill:active,html.fx .opt:active,html.fx .cd:active:not(:disabled){scale:.93}

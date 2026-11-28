@@ -42,7 +42,7 @@ input[type=color]{padding:2px;height:36px}input[type=checkbox]{width:auto}
 h3{margin:14px 0 4px;font-size:.95rem}
 .list div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .stt{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fbf1d6;color:#8a6414}
-.stt.ok{background:#e3f1e6;color:#2e6b43}.stt.no{background:#f8e5e1;color:#a3392b}
+.stt.ok{background:#e3f1e6;color:#2e6b43}.stt.no{background:#f8e5e1;color:#a3392b}.stt.att{background:#dfe9f7;color:#2a4f86}
 .row.wrap{flex-wrap:wrap}.row.wrap>*{flex:1 1 auto}
 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
 button .ic{margin-right:6px}button.sq .ic{margin:0}
@@ -71,6 +71,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="ui.js"></script>
 <script src="google-sync.js"></script>
+<script src="qr.js"></script>
 <script src="comanda.js"></script>
 <script src="agenda.js"></script>
 </head>
@@ -579,7 +580,7 @@ function watchAgenda() {
 function renderAgenda() {
   const p = $('#p-agenda');
   p.innerHTML = `<div class="card" style="margin-top:0"><label style="margin-top:0">WhatsApp que recebe as confirmações</label><input id="ag-wa" inputmode="tel" placeholder="(15) 99605-4322" value="${esc(state.whats || '')}"><div class="hint">É para este número que o botão “Confirmar por WhatsApp” da cliente abre a conversa. Em branco, usa (15) 99605-4322. Salva sozinho.</div></div>
-  <label>Mostrar</label><select id="ag-f"><option value="pend">Aguardando confirmação</option><option value="ok">Confirmados (de hoje em diante)</option><option value="all">Todos</option></select>
+  <label>Mostrar</label><select id="ag-f"><option value="pend">Aguardando confirmação</option><option value="ok">Confirmados (de hoje em diante)</option><option value="att">Compareceram</option><option value="cx">Cancelados</option><option value="all">Todos</option></select>
   <div id="ag-list"></div>
   <p class="hint">Como funciona: a cliente reserva o horário (ele já fica bloqueado para as outras) e toca em “Confirmar por WhatsApp”. A mensagem chega no seu WhatsApp com um link: ao tocar nele, aquele agendamento é confirmado, a cliente vê “Agendamento confirmado” no site e pode imprimir a comanda. Você também pode confirmar ou cancelar por aqui.</p>`;
   $('#ag-wa', p).oninput = e => { state.whats = e.target.value.replace(/[^\d()\s+-]/g, ''); save(); };
@@ -590,26 +591,28 @@ function drawAgenda() {
   const box = $('#ag-list'); if (!box) return;
   if (agErr) { box.innerHTML = '<p class="hint err">' + esc(agErr) + '</p>'; return; }
   const t = new Date(), tk = t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate());
-  const l = AG.groups(BK).map(g => ({ g, b: AG.merge(g) })).filter(({ b }) => agFilter === 'all' ? true : agFilter === 'pend' ? b.status === 'pendente' : (b.status === 'confirmado' && b.date >= tk))
+  const l = AG.groups(BK).map(g => ({ g, b: AG.merge(g) })).filter(({ b }) => agFilter === 'all' ? true : agFilter === 'pend' ? b.status === 'pendente' : agFilter === 'att' ? b.status === 'compareceu' : agFilter === 'cx' ? b.status === 'cancelado' : (b.status === 'confirmado' && b.date >= tk))
     .sort((x, y) => (x.b.date + x.b.t) < (y.b.date + y.b.t) ? -1 : 1);
   box.innerHTML = l.map(({ b }) => {
-    const st = b.status === 'confirmado' ? ['ok', 'Confirmado'] : b.status === 'cancelado' ? ['no', 'Cancelado'] : ['', 'Aguardando'];
+    const st = b.status === 'compareceu' ? ['att', 'Compareceu'] : b.status === 'confirmado' ? ['ok', 'Confirmado'] : b.status === 'cancelado' ? ['no', 'Cancelado'] : ['', 'Em aberto'];
     const what = b.items.length > 1
       ? b.items.map(x => `<div><b>${esc(x.t)}</b> ${esc(x.name)}${x.price ? ' · ' + esc(x.price) : ''}</div>`).join('') + `<div style="margin-top:4px">Total: <b>${esc(b.price)}</b></div>`
       : `${esc(b.items[0].name)}${b.price ? ' · <b>' + esc(b.price) + '</b>' : ''}`;
     return `<div class="card" data-b="${esc(b.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(fmtD(b.date))} · ${esc(b.t)}</b><span class="stt ${st[0]}">${st[1]}</span></div>
       <div style="margin-top:4px">${esc(b.nome + ' ' + b.sobrenome)}${b.items.length > 1 ? ' · ' + b.items.length + ' serviços' : ''}</div><div style="margin-top:4px">${what}</div>
       <div class="hint">${esc(b.wa ? 'WhatsApp ' : 'Telefone ')}${esc(b.tel)} · ${b.manual ? 'marcado por você' : esc(b.email)}</div>
-      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status !== 'cancelado' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}</div></div>`;
+      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status !== 'cancelado' && b.status !== 'compareceu' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}</div></div>`;
   }).join('') || '<p class="hint">Nenhum agendamento aqui.</p>';
 }
 async function setBooking(list, status) {
-  const act = list.filter(b => b.status !== 'cancelado');
+  const act = list.filter(b => status === 'compareceu' ? b.status === 'confirmado' : b.status !== 'cancelado');
   await AG.commit(withDur => {
     const batch = db.batch();
     act.forEach(b => {
       const sref = db.doc('slots/' + slotId(b));
-      if (status === 'confirmado') {
+      if (status === 'compareceu') {
+        batch.update(db.doc('bookings/' + b.id), { status, attendedAt: Date.now(), attendedBy: me });
+      } else if (status === 'confirmado') {
         const slot = { date: b.date, t: b.t, status: 'confirmado', uid: b.uid, bid: b.id };
         if (withDur) slot.dur = durBk(b);
         batch.update(db.doc('bookings/' + b.id), { status, confirmedAt: Date.now(), confirmedBy: me });
@@ -621,7 +624,7 @@ async function setBooking(list, status) {
     });
     return batch;
   });
-  stat(status === 'confirmado' ? 'Agendamento confirmado ✓' : 'Agendamento cancelado, horário liberado ✓');
+  stat(status === 'compareceu' ? 'Comparecimento registrado ✓' : status === 'confirmado' ? 'Agendamento confirmado ✓' : 'Agendamento cancelado, horário liberado ✓');
 }
 async function agClick(e) {
   const btn = e.target.closest('[data-a]'); if (!btn) return;
@@ -629,6 +632,7 @@ async function agClick(e) {
   const list = BK.filter(x => AG.groupKey(x) === AG.groupKey(one)), b = AG.merge(list);
   try {
     if (a === 'ok') await setBooking(list, 'confirmado');
+    else if (a === 'att') await setBooking(list, 'compareceu');
     else if (a === 'cx') { if (await UI.confirm('O horário de ' + b.nome + ' será liberado para outras clientes.', { title: 'Cancelar agendamento?', ok: 'Cancelar agendamento', cancel: 'Manter', danger: true })) await setBooking(list, 'cancelado'); }
     else if (a === 'copy') { await navigator.clipboard.writeText(confirmLink(b.id)); stat('Link de confirmação copiado ✓'); }
     else if (a === 'print') printComanda(b, studioInfo(D || document));

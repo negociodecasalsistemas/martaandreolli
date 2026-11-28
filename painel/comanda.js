@@ -27,16 +27,26 @@
     return mob ? 'https://wa.me/' + num + '?text=' + t : 'https://web.whatsapp.com/send?phone=' + num + '&text=' + t;
   };
 
+  /* link que o QR Code da comanda abre: confirmar.html?v=CODIGO (a administradora lê com a câmera do celular).
+     Funciona tanto a partir do site quanto do painel e da página de confirmação. */
+  window.verifyUrl = function (id) {
+    var u = new URL(location.href); u.hash = ''; u.search = '';
+    u.pathname = u.pathname.replace(/\/painel\/[^\/]*$/, '/').replace(/[^\/]*$/, '');
+    return u.href + '?v=' + encodeURIComponent(id);
+  };
+
   window.comandaHTML = function (b, o) {
     o = o || {};
     var addr = o.addr || 'R. Gonçalves Crespo, nº 388 · Vila Adélia, Sorocaba – SP · CEP 18080-140';
     var parts = addr.split(' · ');
     var tel = o.tel || '(15) 99605-4322';
-    var ok = b.status === 'confirmado';
+    var ok = b.status === 'confirmado' || b.status === 'compareceu';
     var p = String(b.date).split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
     var code = String(b.id || '').slice(-6).toUpperCase();
     var contato = (b.wa ? 'WhatsApp ' : 'Telefone ') + (b.tel || '');
     var many = !!(b.items && b.items.length > 1);
+    var qr = ''; /* QR Code só para agendamento confirmado: é ele que prova que a comanda é verdadeira */
+    try { if (ok && b.id && window.QR) qr = QR.svg(o.vurl || verifyUrl(b.id)); } catch (x) { qr = ''; }
     var rows = [['Cliente', (b.nome || '') + ' ' + (b.sobrenome || '')]].concat(
       many ? b.items.map(function (x) { return [x.t, x.name + (x.price ? ' — ' + x.price : '')]; }).concat([['Total', b.price]])
         : [['Serviço', (b.svcName || '') + (b.opt ? ' · ' + b.opt : '')], b.price ? ['Valor', b.price] : null],
@@ -76,9 +86,16 @@
       + '.note{font-size:2.9mm;line-height:1.5;color:#776d63;max-width:96mm;margin:0 auto}'
       + '.addr{margin-top:4mm;font-size:3mm;font-weight:600}.addr span{display:block;font-weight:400;color:#776d63;margin-top:.8mm}'
       + '.code{margin-top:4mm;font-size:2.5mm;letter-spacing:.22em;text-transform:uppercase;color:#b9a590}'
+      + '.ver{margin-top:3.2mm;display:flex;align-items:center;justify-content:center;gap:4.5mm;text-align:left}'
+      + '.ver .qr{flex:none;width:27mm;height:27mm;padding:2.2mm;background:#fff;border:.3mm solid #e3d3c0;border-radius:2mm}'
+      + '.ver .qr svg{display:block;width:100%;height:100%}'
+      + '.ver .vt{max-width:58mm;font-size:2.6mm;line-height:1.45;color:#776d63}'
+      + '.ver .vt b{display:block;margin-bottom:.8mm;font-size:2.7mm;letter-spacing:.2em;text-transform:uppercase;color:#a0704a}'
+      + '.ver .vt em{display:block;margin-top:1mm;font-style:normal;font-weight:700;letter-spacing:.16em;color:#16120f}'
       + '.thanks{margin-top:3mm;font:italic 500 5mm/1 "Cormorant Garamond",Georgia,serif;color:#8f5f3a}'
       + '.in>*{flex-shrink:0}.in>.orn{margin:3.5mm 0}.in>.when{margin:4mm 0 2mm}th,td{line-height:1.3}.in>.foot{padding-top:3mm}'
-      + (many ? 'td{font-size:3mm;padding:1.7mm 0}th{padding:1.9mm 0}td.val{font-size:5mm}.orn{margin:3mm 0}h1{font-size:8.5mm;margin-top:1mm}.when{margin:3mm 0 1mm}.when>div{padding:2.5mm 8mm}.when b{font-size:11mm}.note{font-size:2.6mm}' : '')
+      + (many || qr ? 'td{font-size:3mm;padding:1.7mm 0}th{padding:1.9mm 0}td.val{font-size:5mm}.orn{margin:3mm 0}h1{font-size:8.5mm;margin-top:1mm}.when{margin:3mm 0 1mm}.when>div{padding:2.5mm 8mm}.when b{font-size:11mm}.note{font-size:2.6mm}' : '')
+      + (many && b.items.length > 4 ? 'td{font-size:2.8mm;padding:1.1mm 0}th{padding:1.2mm 0}td.val{font-size:4.4mm}.in{padding-top:8mm}.mono{width:12mm;height:12mm;font-size:6.5mm}.orn{margin:2mm 0}.when{margin:2mm 0 0}.when>div{padding:1.6mm 7mm}.when b{font-size:9mm}.ver .qr{width:24mm;height:24mm;padding:1.8mm}.addr{margin-top:2.5mm}.thanks{margin-top:2mm}' : '')
       + '</style></head><body><div class="sheet"><div class="frame"></div><div class="in">'
       + '<div class="mono">M</div><div class="brand">Marta Andreolli</div><div class="tag">Studio de beleza</div>'
       + '<div class="orn"><i></i><b></b><i></i></div>'
@@ -91,7 +108,8 @@
       + '<div class="foot"><p class="note">Chegue com alguns minutos de antecedência. Se houver qualquer imprevisto, avise com antecedência pelo WhatsApp para podermos reorganizar a agenda.</p>'
       + '<div class="addr">' + e(parts[0]) + (parts.length > 1 ? '<span>' + e(parts.slice(1).join(' · ')) + '</span>' : '') + '<span>' + e(tel) + '</span></div>'
       + '<div class="thanks">Obrigada pela confiança</div>'
-      + (code ? '<div class="code">Comanda nº ' + e(code) + '</div>' : '')
+      + (qr ? '<div class="ver"><div class="qr">' + qr + '</div><div class="vt"><b>Verificação</b>Apresente este código ao chegar. O studio lê o QR Code para confirmar que este agendamento existe e registrar a sua presença.<em>Comanda nº ' + e(code) + '</em></div></div>'
+        : code ? '<div class="code">Comanda nº ' + e(code) + '</div>' : '')
       + '</div></div></div></body></html>';
   };
 
