@@ -8,8 +8,16 @@
   /* lê endereço e telefone que já estão no site (rodapé / onde estamos) */
   window.studioInfo = function (doc) {
     try {
-      var clean = function (id) { var el = doc.getElementById(id); return el ? el.innerHTML.replace(/<br\s*\/?>/gi, ' · ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim() : ''; };
-      return { addr: clean('gAddrF'), tel: clean('locTel') };
+      /* o editor do painel põe atributos nas quebras de linha (<br data-eid>), por isso aceita qualquer <br> */
+      var clean = function (id) {
+        var el = doc.getElementById(id); if (!el) return '';
+        var box = doc.createElement('textarea');
+        box.innerHTML = el.innerHTML.replace(/<br[^>]*>|<\/(div|p)>/gi, '\n').replace(/<[^>]+>/g, '');
+        return box.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).join(' · ');
+      };
+      /* usa o endereço do bloco "Onde estamos"; o do rodapé fica como reserva */
+      var main = [clean('gAddr1'), clean('gAddr2')].filter(Boolean).join(' · ');
+      return { addr: main || clean('gAddrF'), tel: clean('locTel') };
     } catch (x) { return {}; }
   };
 
@@ -21,7 +29,8 @@
 
   window.comandaHTML = function (b, o) {
     o = o || {};
-    var addr = o.addr || 'R. Gonçalves Crespo, 439-359 · Vila Adélia, Sorocaba – SP';
+    var addr = o.addr || 'R. Gonçalves Crespo, nº 388 · Vila Adélia, Sorocaba – SP · CEP 18080-140';
+    var parts = addr.split(' · ');
     var tel = o.tel || '(15) 99605-4322';
     var ok = b.status === 'confirmado';
     var p = String(b.date).split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -43,7 +52,7 @@
       + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
       + 'html,body{margin:0;padding:0;background:#fff}'
       + 'body{width:210mm;height:297mm;display:flex;align-items:center;justify-content:center;font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;color:#16120f}'
-      + '.sheet{position:relative;width:148mm;height:214mm;background:linear-gradient(165deg,#fbf6ef 0%,#fff 58%);border-radius:5mm}'
+      + '.sheet{position:relative;width:148mm;height:250mm;background:linear-gradient(165deg,#fbf6ef 0%,#fff 58%);border-radius:5mm}'
       + '.frame{position:absolute;inset:0;border:.4mm solid #b88555;border-radius:5mm}'
       + '.frame:after{content:"";position:absolute;inset:1.8mm;border:.2mm solid #e3d3c0;border-radius:3.6mm}'
       + '.in{position:relative;height:100%;padding:11mm 11mm 9mm;display:flex;flex-direction:column;align-items:center;text-align:center}'
@@ -69,6 +78,7 @@
       + '.addr{margin-top:4mm;font-size:3mm;font-weight:600}.addr span{display:block;font-weight:400;color:#776d63;margin-top:.8mm}'
       + '.code{margin-top:4mm;font-size:2.5mm;letter-spacing:.22em;text-transform:uppercase;color:#b9a590}'
       + '.thanks{margin-top:3mm;font:italic 500 5mm/1 "Cormorant Garamond",Georgia,serif;color:#8f5f3a}'
+      + '.in>*{flex-shrink:0}.in>.orn{margin:3.5mm 0}.in>.when{margin:4mm 0 2mm}th,td{line-height:1.3}.in>.foot{padding-top:3mm}'
       + '</style></head><body><div class="sheet"><div class="frame"></div><div class="in">'
       + '<div class="mono">M</div><div class="brand">Marta Andreolli</div><div class="tag">Studio de beleza</div>'
       + '<div class="orn"><i></i><b></b><i></i></div>'
@@ -79,7 +89,7 @@
       + '<div><small>Horário</small><b>' + e(b.t) + '</b><em>' + e(b.svcName || '') + '</em></div></div>'
       + '<table>' + rows + '</table>'
       + '<div class="foot"><p class="note">Chegue com alguns minutos de antecedência. Se houver qualquer imprevisto, avise com antecedência pelo WhatsApp para podermos reorganizar a agenda.</p>'
-      + '<div class="addr">' + e(addr) + '<span>' + e(tel) + '</span></div>'
+      + '<div class="addr">' + e(parts[0]) + (parts.length > 1 ? '<span>' + e(parts.slice(1).join(' · ')) + '</span>' : '') + '<span>' + e(tel) + '</span></div>'
       + '<div class="thanks">Obrigada pela confiança</div>'
       + (code ? '<div class="code">Comanda nº ' + e(code) + '</div>' : '')
       + '</div></div></div></body></html>';
