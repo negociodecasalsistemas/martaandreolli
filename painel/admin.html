@@ -72,6 +72,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script src="ui.js"></script>
 <script src="google-sync.js"></script>
 <script src="comanda.js"></script>
+<script src="agenda.js"></script>
 </head>
 <body>
 
@@ -354,7 +355,7 @@ const svcOfWork = it => { const sv = svcList(); if (it.svc && sv.some(x => x.id 
 const derivedLines = it => { const s = svcOfWork(it); return s ? [{ svc: s, n: '', p: (svcList().find(x => x.id === s) || {}).p || '' }] : []; };
 const ensureLines = it => { if (!Array.isArray(it.lines) || !it.lines.length) it.lines = derivedLines(it).length ? derivedLines(it) : [{ svc: '', n: '', p: '' }]; return it.lines; };
 const linesHTML = (it, sv) => `<label>Serviços e valores deste trabalho</label><p class="hint" style="margin:0 0 6px">No site aparece só a imagem. Ao tocar, a cliente vê cada serviço com o valor e agenda.</p>`
-  + ensureLines(it).map((l, j) => `<div class="card ln" data-j="${j}" style="margin:6px 0;padding:8px"><div class="row"><select data-l="svc"><option value="">Escolha o serviço</option>${sv.map(x => `<option value="${esc(x.id)}" ${l.svc === x.id ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select><button class="sq dng" data-ldel title="Remover" style="flex:0 0 auto">${I('trash')}</button></div><div class="row" style="margin-top:6px"><input data-l="n" value="${esc(l.n || '')}" placeholder="O que é (ex.: Corte feminino)"><input data-l="p" value="${esc(l.p || '')}" placeholder="R$ 120" style="flex:0 0 38%"></div></div>`).join('')
+  + ensureLines(it).map((l, j) => `<div class="card ln" data-j="${j}" style="margin:6px 0;padding:8px"><div class="row"><select data-l="svc"><option value="">Escolha o serviço</option>${sv.map(x => `<option value="${esc(x.id)}" ${l.svc === x.id ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select><button class="sq dng" data-ldel title="Remover" style="flex:0 0 auto">${I('trash')}</button></div><div class="row" style="margin-top:6px"><input data-l="n" value="${esc(l.n || '')}" placeholder="O que é (ex.: Corte feminino)"><input data-l="p" value="${esc(l.p || '')}" placeholder="R$ 120" style="flex:0 0 38%"></div><input data-l="dur" value="${esc(l.dur || '')}" placeholder="Duração deste item (ex.: 1h30)" style="margin-top:6px"></div>`).join('')
   + `<button type="button" class="addb" data-ladd style="margin:6px 0 4px">${I('plus')}Adicionar serviço</button>`;
 const applyKind = k => { if (W && W.__cms) W.__cms.applyLists({ [k]: state[k] }); };
 const changed = k => { save(); applyKind(k); };
@@ -368,13 +369,13 @@ function itemHTML(k, it, i, n) {
   let body = '', title = '';
   if (k === 'services') {
     title = it.t;
-    body = fld('Nome', 't', it.t) + `<label>Descrição</label><textarea data-k="d" rows="3">${esc(it.d)}</textarea><p class="hint">Os valores ficam no <b>Portfólio</b>, em cada trabalho. Tocar neste serviço no site abre o portfólio dele.</p>`
+    body = fld('Nome', 't', it.t) + fld('Duração padrão do serviço', 'dur', it.dur || '', 'ex.: 1h, 1h30, 45 min') + `<label>Descrição</label><textarea data-k="d" rows="3">${esc(it.d)}</textarea><p class="hint">Os valores ficam no <b>Portfólio</b>, em cada trabalho. Tocar neste serviço no site abre o portfólio dele.</p>`
       + `<label>Ícone</label><div class="icp">${SVC_IC.map(n => `<button type="button" class="${it.ic === n ? 'on' : ''}" data-ic="${n}" title="${n}">${icoSvg(n)}</button>`).join('')}</div>`;
   } else if (k === 'works') {
     title = it.t;
     const sv = svcList();
     body = fld('Título', 't', it.t) + `<label>Descrição</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
-      + `<div class="row"><div>${fld('Profissional', 'who', it.who)}</div><div>${fld('Duração', 'time', it.time, '1h30')}</div></div>`
+      + `<div class="row"><div>${fld('Profissional', 'who', it.who)}</div><div>${fld('Duração (usada na agenda)', 'time', it.time, '1h30')}</div></div>`
       + `<div class="row"><div><label>Tamanho no mosaico</label><select data-k="cls">${[['', 'Normal'], ['tall', 'Alto'], ['wide', 'Largo']].map(o => `<option value="${o[0]}" ${(it.cls || '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>`
       + linesHTML(it, sv) + photoBox(it);
   } else {
@@ -569,6 +570,7 @@ function watchAgenda() {
   if (agUnsub) agUnsub();
   agUnsub = db.collection('bookings').onSnapshot(s => {
     agErr = ''; BK = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    fillDur();
     const n = BK.filter(b => b.status === 'pendente').length;
     $('#t-agenda').textContent = n ? 'Agenda (' + n + ')' : 'Agenda';
     drawAgenda(); drawMarcar();
@@ -599,15 +601,21 @@ function drawAgenda() {
   }).join('') || '<p class="hint">Nenhum agendamento aqui.</p>';
 }
 async function setBooking(b, status) {
-  const batch = db.batch(), sref = db.doc('slots/' + slotId(b));
-  if (status === 'confirmado') {
-    batch.update(db.doc('bookings/' + b.id), { status, confirmedAt: Date.now(), confirmedBy: me });
-    batch.set(sref, { date: b.date, t: b.t, status: 'confirmado', uid: b.uid, bid: b.id });
-  } else {
-    batch.update(db.doc('bookings/' + b.id), { status, cancelledAt: Date.now(), cancelledBy: me });
-    batch.delete(sref);
-  }
-  await batch.commit(); stat(status === 'confirmado' ? 'Agendamento confirmado ✓' : 'Agendamento cancelado, horário liberado ✓');
+  const sref = db.doc('slots/' + slotId(b));
+  await AG.commit(withDur => {
+    const batch = db.batch();
+    if (status === 'confirmado') {
+      const slot = { date: b.date, t: b.t, status: 'confirmado', uid: b.uid, bid: b.id };
+      if (withDur) slot.dur = durBk(b);
+      batch.update(db.doc('bookings/' + b.id), { status, confirmedAt: Date.now(), confirmedBy: me });
+      batch.set(sref, slot);
+    } else {
+      batch.update(db.doc('bookings/' + b.id), { status, cancelledAt: Date.now(), cancelledBy: me });
+      batch.delete(sref);
+    }
+    return batch;
+  });
+  stat(status === 'confirmado' ? 'Agendamento confirmado ✓' : 'Agendamento cancelado, horário liberado ✓');
 }
 async function agClick(e) {
   const btn = e.target.closest('[data-a]'); if (!btn) return;
@@ -641,41 +649,88 @@ function bindDiag(p) {
 }
 
 /* ---------- horários: o que a cliente pode escolher no site ---------- */
-const T_DEF = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
-const hrs = () => { const h = state.hours = state.hours || {}; if (!Array.isArray(h.def)) h.def = T_DEF.slice(); if (!h.days) h.days = {}; return h; };
+const hrs = () => { const h = state.hours = state.hours || {}; if (!h.days) h.days = {}; return h; };
+const agc = () => AG.config(hrs());
 const normT = l => [...new Set(l)].filter(t => /^\d{2}:\d{2}$/.test(t)).sort();
-const dayTimes = k => { const h = hrs(); return Array.isArray(h.days[k]) ? h.days[k] : h.def; };
+const worksList = () => Array.isArray(state.works) ? state.works : ((W && W.__lists && W.__lists.builtin.works) || []);
+const durSel = (svc, opt) => AG.durationOf(svc, opt, svcList(), worksList(), agc().step);
+/* duração de um agendamento já feito (os antigos não têm o campo: calcula pelo nome do que foi escolhido) */
+function durBk(b) {
+  if (+b.dur > 0) return +b.dur;
+  const o = b.opt ? optsOf(b.svc).find(x => x.n === b.opt) : null;
+  return durSel(b.svc, o ? o.id : null);
+}
+/* completa a duração nos horários bloqueados que estiverem sem ela */
+let filling = false;
+async function fillDur() {
+  if (!W || !W.__cmsReady) { clearTimeout(fillDur.t); fillDur.t = setTimeout(fillDur, 1500); return; }
+  if (filling) return; filling = true;
+  try {
+    const s = await db.collection('slots').where('date', '>=', todayKey()).get();
+    for (const d of s.docs) {
+      const x = d.data(); if (x.dur) continue;
+      const b = BK.find(y => y.id === x.bid && y.status !== 'cancelado'); if (!b) continue;
+      await d.ref.update({ dur: durBk(b) });
+    }
+  } catch (e) { console.warn('duração dos horários:', e.message); }
+  filling = false;
+}
+/* lista de inícios do dia segundo as regras atuais (sem considerar reservas) */
+const dayTimes = (k, dur) => (AG.daySlots(agc(), k, dur || agc().step, {}, new Date(2000, 0, 1)) || []).map(x => x.t);
 let hDay = '';
 function hoursSaved() {
   const h = hrs(), tk = todayKey(); Object.keys(h.days).forEach(k => { if (k < tk) delete h.days[k]; });
   save(); if (W && W.__siteCfg) { W.__siteCfg.hours = JSON.parse(JSON.stringify(h)); if (W.__bookRefresh) W.__bookRefresh(); }
 }
-const chipsHTML = (list, a) => list.length ? `<div class="chips">${list.map(t => `<span class="chip">${t}<button type="button" data-${a}="${t}" title="Remover ${t}">×</button></span>`).join('')}</div>` : '<p class="hint">Nenhum horário.</p>';
+const chipsHTML = (list, a) => list.length ? `<div class="chips">${list.map(t => `<span class="chip">${t}${a ? `<button type="button" data-${a}="${t}" title="Remover ${t}">×</button>` : ''}</span>`).join('')}</div>` : '<p class="hint">Nenhum horário.</p>';
+const opts = (list, cur) => (list.some(o => o[0] === cur) ? list : [...list, [cur, AG.fmtDur(cur)]].sort((a, b) => a[0] - b[0])).map(o => `<option value="${o[0]}" ${o[0] === cur ? 'selected' : ''}>${o[1]}</option>`).join('');
+const WK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 function renderHours() {
-  const p = $('#p-hor'), h = hrs(), tk = todayKey(), ov = Object.keys(h.days).filter(k => k >= tk).sort();
+  const p = $('#p-hor'), h = hrs(), c = agc(), tk = todayKey(), ov = Object.keys(h.days).filter(k => k >= tk).sort();
   let day = '';
   if (hDay) {
     const custom = Array.isArray(h.days[hDay]);
-    day = `<label>${esc(fmtD(hDay))} · ${custom ? 'horários só deste dia' : 'usa os horários de todos os dias'}</label>${chipsHTML(dayTimes(hDay), 'rmd')}
+    day = `<label>${esc(fmtD(hDay))} · ${custom ? 'horários só deste dia' : 'segue as regras gerais'}</label>${chipsHTML(dayTimes(hDay), 'rmd')}
     <div class="row"><input type="time" id="h-dnew"><button class="pri" id="h-dadd" style="flex:0 0 auto">Adicionar</button></div>
     <div class="row wrap" style="margin-top:8px"><button id="h-close">Fechar este dia</button>${custom ? '<button id="h-reset">Voltar ao padrão</button>' : ''}</div>`;
   }
-  p.innerHTML = `<h3 style="margin-top:0">Horários de todos os dias</h3>
-  <p class="hint">Todos os dias, a partir de hoje, ficam abertos para a cliente com os horários abaixo. Adicione ou remova quando quiser.</p>
-  ${chipsHTML(h.def, 'rm')}
-  <div class="row"><input type="time" id="h-new"><button class="pri" id="h-add" style="flex:0 0 auto">Adicionar</button></div>
+  const sample = []; for (let m = AG.toMin(c.start); m <= AG.toMin(c.last); m += c.step) if (!c.close || m + c.step <= AG.toMin(c.close)) sample.push(AG.toT(m));
+  const rules = c.mode === 'manual'
+    ? `<p class="hint">Você escolhe cada horário de início.</p>${chipsHTML(c.def, 'rm')}<div class="row"><input type="time" id="h-new"><button class="pri" id="h-add" style="flex:0 0 auto">Adicionar</button></div>`
+    : `<div class="row"><div><label>Primeiro horário</label><input type="time" data-h="start" value="${c.start}"></div><div><label>Último horário de início</label><input type="time" data-h="last" value="${c.last}"></div></div>
+    <label>${c.mode === 'fixo' ? 'Intervalo entre os horários' : 'Duração padrão (para serviços sem duração)'}</label><select data-h="step">${opts([[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hora'], [90, '1h30'], [120, '2 horas'], [150, '2h30'], [180, '3 horas'], [240, '4 horas']], c.step)}</select>
+    <label>Atendimento termina até (em branco = sem limite)</label><input type="time" data-h="close" value="${c.close}">
+    <p class="hint">Um serviço só aparece num horário se terminar até esse limite.</p>
+    ${c.mode === 'fixo' ? `<label>Prévia (serviço de ${AG.fmtDur(c.step)})</label>${chipsHTML(sample)}` : '<p class="hint">Os horários seguem a duração do serviço escolhido. Ex.: um serviço de 1h mostra 08:00, 09:00, 10:00…</p>'}`;
+  p.innerHTML = `<h3 style="margin-top:0">Regras de agendamento</h3>
+  <label>Como montar os horários</label><select data-h="mode">${[['fixo', 'Intervalo fixo (ex.: de 2 em 2 horas)'], ['servico', 'Automático pela duração do serviço'], ['manual', 'Lista manual']].map(o => `<option value="${o[0]}" ${c.mode === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
+  ${rules}
+  <p class="hint">Nos três modos, um serviço longo bloqueia automaticamente todo o período que ele ocupa. A duração de cada serviço é definida na aba <b>Cards</b>.</p>
+  <label>Antecedência mínima para a cliente reservar</label><select data-h="lead">${opts([[0, 'Sem antecedência'], [30, '30 min'], [60, '1 hora'], [120, '2 horas'], [240, '4 horas'], [720, '12 horas'], [1440, '24 horas']], c.lead)}</select>
+  <label>Dias que o studio atende</label><div class="chips">${WK.map((n, i) => `<button type="button" class="chip pk ${c.week.includes(i) ? 'on' : ''}" data-wd="${i}" aria-pressed="${c.week.includes(i)}">${n}</button>`).join('')}</div>
   <h3>Um dia específico</h3>
   <p class="hint">Escolha uma data para mudar só aquele dia (ou fechá-lo).</p>
   <input type="date" id="h-day" min="${tk}" value="${esc(hDay)}">
   ${day}
   ${ov.length ? `<h3>Dias com horários próprios</h3><div class="chips">${ov.map(k => `<button type="button" class="chip pk ${k === hDay ? 'on' : ''}" data-pick="${k}">${k.slice(8)}/${k.slice(5, 7)} · ${h.days[k].length ? h.days[k].length + ' horários' : 'fechado'}</button>`).join('')}</div>` : ''}
-  <p class="hint" style="margin-top:14px">Quando todos os horários de um dia são reservados, o dia fica indisponível sozinho. Para encaixar uma cliente num dia fechado ou lotado, use a aba <b>Marcar</b>.</p>`;
-  p.onchange = e => { if (e.target.id === 'h-day') { hDay = e.target.value >= tk ? e.target.value : ''; renderHours(); } };
+  <p class="hint" style="margin-top:14px">Quando um dia lota, ele fica indisponível sozinho. Para encaixar uma cliente num dia fechado ou lotado, use a aba <b>Marcar</b>.</p>`;
+  p.onchange = e => {
+    const k = e.target.dataset.h;
+    if (e.target.id === 'h-day') { hDay = e.target.value >= tk ? e.target.value : ''; return renderHours(); }
+    if (!k) return;
+    let v = e.target.value;
+    if (k === 'step' || k === 'lead') v = +v;
+    if ((k === 'start' || k === 'last') && !v) return renderHours();
+    if (k === 'mode' && v === 'manual' && !(h.def && h.def.length)) h.def = sample.slice();
+    h[k] = v; hoursSaved(); renderHours();
+    if (agc().start > agc().last) stat('Atenção: o primeiro horário está depois do último.', 1);
+  };
   p.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const v = id => ($(id, p) || {}).value || '';
-    if (b.dataset.rm) h.def = h.def.filter(x => x !== b.dataset.rm);
-    else if (b.id === 'h-add') { if (!v('#h-new')) return; h.def = normT([...h.def, v('#h-new')]); }
+    if (b.dataset.rm) h.def = c.def.filter(x => x !== b.dataset.rm);
+    else if (b.id === 'h-add') { if (!v('#h-new')) return; h.def = normT([...c.def, v('#h-new')]); }
+    else if (b.dataset.wd) { const n = +b.dataset.wd; h.week = c.week.includes(n) ? c.week.filter(x => x !== n) : [...c.week, n].sort(); }
     else if (b.dataset.rmd) h.days[hDay] = dayTimes(hDay).filter(x => x !== b.dataset.rmd);
     else if (b.id === 'h-dadd') { if (!v('#h-dnew')) return; h.days[hDay] = normT([...dayTimes(hDay), v('#h-dnew')]); }
     else if (b.id === 'h-close') h.days[hDay] = [];
@@ -701,10 +756,11 @@ function drawMcOpt() {
     + `<label>Valor</label><input id="mc-price" value="${esc(mc.price)}" placeholder="R$ 120 (opcional)">`;
 }
 const liveBK = () => BK.filter(b => b.status !== 'cancelado');
+const slotsMap = k => { const m = {}; liveBK().filter(b => b.date === k).forEach(b => m[b.id] = { date: k, t: b.t, dur: durBk(b) }); return m; };
 function dayStatus(k) {
-  const l = dayTimes(k), bs = liveBK().filter(b => b.date === k), busy = new Set(bs.map(b => b.t));
-  if (!l.length) return bs.length ? bs.length + ' agendado(s) · dia fechado' : 'dia fechado';
-  if (l.every(t => busy.has(t))) return 'dia lotado';
+  const bs = liveBK().filter(b => b.date === k), l = AG.daySlots(agc(), k, agc().step, slotsMap(k), new Date(2000, 0, 1));
+  if (!l || !l.length) return bs.length ? bs.length + ' agendado(s) · dia fechado' : 'dia fechado';
+  if (l.every(x => !x.free)) return 'dia lotado';
   return bs.length ? bs.length + ' agendado(s)' : 'livre';
 }
 function renderMarcar() {
@@ -729,8 +785,8 @@ function renderMarcar() {
     if (id === 'mc-nome') mc.nome = e.target.value; else if (id === 'mc-sobre') mc.sobre = e.target.value;
     else if (id === 'mc-tel') { e.target.value = mc.tel = maskTel(e.target.value); }
     else if (id === 'mc-wa') mc.wa = e.target.checked;
-    else if (id === 'mc-svc') { mc.svc = e.target.value; mc.opt = mc.optn = mc.price = ''; drawMcOpt(); }
-    else if (id === 'mc-opt') { const o = optsOf(mc.svc).find(x => x.id === e.target.value); mc.opt = o ? o.id : ''; mc.optn = o ? o.n : ''; mc.price = o ? o.p : ''; $('#mc-price').value = mc.price; }
+    else if (id === 'mc-svc') { mc.svc = e.target.value; mc.opt = mc.optn = mc.price = ''; drawMcOpt(); drawMarcar(); }
+    else if (id === 'mc-opt') { const o = optsOf(mc.svc).find(x => x.id === e.target.value); mc.opt = o ? o.id : ''; mc.optn = o ? o.n : ''; mc.price = o ? o.p : ''; $('#mc-price').value = mc.price; drawMarcar(); }
     else if (id === 'mc-price') mc.price = e.target.value;
     else if (id === 'mc-date') { mc.date = e.target.value; mc.t = ''; $('#mc-t').value = ''; drawMarcar(); }
     else if (id === 'mc-t') { mc.t = e.target.value; drawMarcar(); } else return;
@@ -751,10 +807,12 @@ function renderMarcar() {
 function drawMarcar() {
   const g = $('#mc-grid'), l = $('#mc-list'); if (!g || !l) return;
   const k = mc.date, taken = new Map(liveBK().filter(b => b.date === k).map(b => [b.t, b]));
-  const all = normT([...dayTimes(k), ...taken.keys()]);
-  g.innerHTML = `<div class="hint" style="margin-top:8px">${esc(fmtD(k))}: <b>${esc(dayStatus(k))}</b>. Toque num horário livre ou digite outro acima.</div><div class="chips">${all.map(t => taken.has(t)
+  const dur = durSel(mc.svc, mc.opt || null), busy = AG.busyOf(slotsMap(k), k, agc());
+  const all = normT([...dayTimes(k, dur), ...taken.keys()]);
+  const over = t => AG.clash(busy, AG.toMin(t), AG.toMin(t) + dur);
+  g.innerHTML = `<div class="hint" style="margin-top:8px">${esc(fmtD(k))}: <b>${esc(dayStatus(k))}</b>. Duração: ${AG.fmtDur(dur)}. Toque num horário livre ou digite outro acima.</div><div class="chips">${all.map(t => taken.has(t)
     ? `<span class="chip tk" title="${esc(taken.get(t).nome + ' ' + taken.get(t).sobrenome)}">${t} · ${esc(taken.get(t).nome)}</span>`
-    : `<button type="button" class="chip pk ${mc.t === t ? 'on' : ''}" data-pk="${t}">${t}</button>`).join('') || '<span class="hint">Sem horários liberados neste dia. Digite o horário acima.</span>'}</div>`;
+    : over(t) ? `<span class="chip tk" title="Conflita com outro atendimento">${t} · ocupado</span>` : `<button type="button" class="chip pk ${mc.t === t ? 'on' : ''}" data-pk="${t}">${t}</button>`).join('') || '<span class="hint">Sem horários liberados neste dia. Digite o horário acima.</span>'}</div>`;
   const by = {}; liveBK().filter(b => b.date >= todayKey()).sort((a, b) => (a.date + a.t) < (b.date + b.t) ? -1 : 1).forEach(b => (by[b.date] = by[b.date] || []).push(b));
   l.innerHTML = Object.keys(by).sort().map(d => `<div class="card" style="padding:0"><div data-dd="${d}" style="display:flex;justify-content:space-between;gap:8px;padding:10px;cursor:pointer;${d === k ? 'background:#f6efe6;' : ''}border-radius:10px 10px 0 0"><b>${esc(fmtD(d))}</b><span class="hint">${esc(dayStatus(d))}</span></div>${by[d].map(b => `<div style="display:flex;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line)"><b>${esc(b.t)}</b><span style="flex:1;min-width:0">${esc((b.nome + ' ' + b.sobrenome).trim())}<br><span class="hint">${esc(b.svcName + (b.opt ? ' · ' + b.opt : '') + (b.price ? ' · ' + b.price : ''))}${b.manual ? ' · manual' : ''}</span></span><span class="stt ${b.status === 'confirmado' ? 'ok' : ''}">${b.status === 'confirmado' ? 'Confirmado' : 'Aguardando'}</span></div>`).join('')}</div>`).join('') || '<p class="hint">Nada agendado a partir de hoje.</p>';
 }
@@ -769,12 +827,18 @@ async function marcar() {
   const sid = mc.date + '_' + mc.t.replace(':', ''); btn.disabled = true;
   try {
     if ((await db.doc('slots/' + sid).get()).exists) { btn.disabled = false; return err.textContent = 'Esse horário já está ocupado. Escolha outro.'; }
+    const dur = durSel(s.id, mc.opt || null), st = AG.toMin(mc.t);
+    if (AG.clash(AG.busyOf(slotsMap(mc.date), mc.date, agc()), st, st + dur)
+      && !await UI.confirm('Este atendimento (' + AG.fmtDur(dur) + ') se sobrepõe a outro já marcado nesse dia.', { title: 'Marcar mesmo assim?', ok: 'Marcar', cancel: 'Voltar' })) { btn.disabled = false; return; }
     const ref = db.collection('bookings').doc(), now = Date.now();
     const data = { uid: 'manual', email: '', nome, sobrenome: sob, tel: mc.tel, wa: mc.wa, svc: s.id, svcName: s.t, date: mc.date, t: mc.t, status: 'confirmado', createdAt: now, confirmedAt: now, confirmedBy: me, manual: true };
     if (mc.optn) data.opt = mc.optn; if (mc.price.trim()) data.price = mc.price.trim();
-    const batch = db.batch();
-    batch.set(ref, data); batch.set(db.doc('slots/' + sid), { date: mc.date, t: mc.t, status: 'confirmado', uid: 'manual', bid: ref.id });
-    await batch.commit();
+    await AG.commit(withDur => {
+      const batch = db.batch(), slot = { date: mc.date, t: mc.t, status: 'confirmado', uid: 'manual', bid: ref.id }, bk = { ...data };
+      if (withDur) { slot.dur = dur; bk.dur = dur; }
+      batch.set(ref, bk); batch.set(db.doc('slots/' + sid), slot); return batch;
+    });
+    data.dur = dur;
     mcDone = { id: ref.id, ...data }; mc.nome = mc.sobre = mc.tel = ''; mc.t = ''; mc.opt = mc.optn = mc.price = '';
     stat('Agendamento marcado e confirmado ✓'); renderMarcar();
   } catch (e) {
