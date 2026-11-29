@@ -1688,20 +1688,16 @@ function onAct(e){
 <script src="painel/notificacoes.js"></script>
 <script src="painel/animacoes.js"></script>
 <script>
-/* Ao recarregar (F5) o site volta para a mesma posição de rolagem, em vez de subir para o topo. Só na página do site. */
+/* Ao recarregar (F5) a página do site volta sempre ao topo. Só na página do site. */
 (function(){ try{
   if(window.top!==window || /[?&]admin=1/.test(location.search) || location.hash) return;
   var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
   if('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  var KEY = 'ma_scrollY', y = 0, t;
-  var save = function(){ try{ sessionStorage.setItem(KEY, String(window.scrollY)); }catch(e){} };
-  window.addEventListener('scroll', function(){ clearTimeout(t); t = setTimeout(save, 120); }, {passive:true});
-  window.addEventListener('pagehide', save);
-  try { y = +sessionStorage.getItem(KEY) || 0; } catch(e) {}
-  if(nav.type === 'reload' && y > 0){
-    var go = function(){ window.scrollTo(0, y); };
-    [0, 150, 400, 800, 1500, 2500].forEach(function(d){ setTimeout(go, d); });
-    window.addEventListener('load', go);
+  if(nav.type === 'reload'){
+    var top0 = function(){ window.scrollTo(0, 0); };
+    top0();
+    [150, 400, 800, 1500].forEach(function(d){ setTimeout(top0, d); });
+    window.addEventListener('load', top0);
   }
 }catch(e){} })();
 </script>
