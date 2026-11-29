@@ -276,16 +276,23 @@ async function start() {
 }
 
 /* ---------- salvar (automático, aparece no site em tempo real) ---------- */
-function save() {
-  stat('Salvando…'); clearTimeout(saveT);
-  saveT = setTimeout(async () => {
-    try {
-      const body = JSON.stringify(state); if (body.length > 900000) throw new Error('conteúdo muito grande');
-      await db.doc('site/content').set({ ...JSON.parse(body), updatedAt: Date.now(), by: me });
-      stat('Salvo ✓ (já no ar)');
-    } catch (e) { stat('Erro ao salvar: ' + e.message, 1); }
-  }, 700);
+let savePending = false;
+async function doSave() {
+  if (!savePending) return;
+  savePending = false;
+  try {
+    const body = JSON.stringify(state); if (body.length > 900000) throw new Error('conteúdo muito grande');
+    await db.doc('site/content').set({ ...JSON.parse(body), updatedAt: Date.now(), by: me });
+    stat('Salvo ✓ (já no ar)');
+  } catch (e) { stat('Erro ao salvar: ' + e.message, 1); }
 }
+function save() {
+  stat('Salvando…'); clearTimeout(saveT); savePending = true;
+  saveT = setTimeout(doSave, 700);
+}
+/* se a página for fechada ou recarregada antes do prazo, grava na hora (não perde a última edição) */
+window.addEventListener('pagehide', () => { if (savePending) { clearTimeout(saveT); doSave(); } });
+window.addEventListener('beforeunload', () => { if (savePending) { clearTimeout(saveT); doSave(); } });
 const ensure = el => state.edits[el.dataset.eid] || (state.edits[el.dataset.eid] = { o: el.dataset.o });
 const rec = (el, patch) => { Object.assign(ensure(el), patch); save(); };
 const cleanHTML = el => {
