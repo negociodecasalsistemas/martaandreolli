@@ -34,6 +34,16 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 <link rel="stylesheet" href="painel/animacoes.css">
 </head><body>
 <div class="fx-intro" id="fxIntro" aria-hidden="true" data-noedit style="animation:none"><i>M</i><span>Marta Andreolli</span></div>
+<script>
+/* abertura: fica na tela até o conteúdo atualizado (textos e imagens) estar pronto. Não aparece na prévia do painel. */
+(function(){ var el = document.getElementById('fxIntro'); if(!el) return;
+  if(/[?&]admin=1/.test(location.search) || location.hash === '#agendar' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ el.remove(); return; }
+  var t0 = Date.now(), gone = false;
+  var lift = function(){ if(gone) return; gone = true; el.style.animation = 'fx-curtain .8s cubic-bezier(.76,0,.24,1) forwards'; setTimeout(function(){ el.remove(); }, 900); };
+  var poll = setInterval(function(){ if(window.__cmsReady && Date.now() - t0 >= 1200){ clearInterval(poll); lift(); } }, 60);
+  setTimeout(function(){ clearInterval(poll); lift(); }, 6000);
+})();
+</script>
 <title>Marta Andreolli</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1547,7 +1557,9 @@ function onAct(e){
   }
 /* imagens salvas no Firestore (coleção imgs, base64). O id é único por envio, então o cache local nunca fica velho. */
   var imgP = {};
-  function getImg(id){
+  var imgWait = [];
+  function getImg(id){ var p = getImg0(id); imgWait.push(p); return p; }
+  function getImg0(id){
     if(imgP[id]) return imgP[id];
     var ck = 'ma_img_'+id, v = null; try{ v = localStorage.getItem(ck); }catch(e){}
     if(v) return (imgP[id] = Promise.resolve(v));
@@ -1611,7 +1623,7 @@ function onAct(e){
     else renderQuotes(content && content.quotes && content.quotes.length ? content.quotes : builtin);
     if(window.__bookRefresh) window.__bookRefresh();
   }
-  function done(){ if(ready) return; ready = true; window.__cms = {builtin:builtin, renderQuotes:renderQuotes, san:san, getImg:getImg, applyLists:applyLists, renderSocials:renderSocials, SOC:SOC}; window.__cmsReady = true; }
+  function done(){ if(ready) return; ready = true; var waitAll = imgWait.splice(0); Promise.all(waitAll).catch(function(){}).then(function(){ window.__cms = {builtin:builtin, renderQuotes:renderQuotes, san:san, getImg:getImg, applyLists:applyLists, renderSocials:renderSocials, SOC:SOC}; window.__cmsReady = true; }); }
 
   /* 4) Firebase: leitura em tempo real (visitantes) / leitura única (painel) */
   var db = null;
