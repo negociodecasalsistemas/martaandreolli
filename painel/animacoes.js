@@ -8,20 +8,6 @@
   var fine = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches;
   var make = function (tag, cls, html) { var e = document.createElement(tag); e.className = cls; e.setAttribute('data-noedit', ''); if (html) e.innerHTML = html; return e; };
 
-  /* abertura: fica na tela (a cada carregamento) até o conteúdo atualizado do painel entrar; o cliente nunca vê a versão antiga */
-  var intro = document.getElementById('fxIntro');
-  if (intro && location.hash !== '#agendar') {
-    var t0 = Date.now(), gone = false;
-    var lift = function () {
-      if (gone) return; gone = true;
-      intro.style.animation = 'fx-curtain .8s cubic-bezier(.76,0,.24,1) forwards';
-      setTimeout(function () { intro.remove(); }, 900);
-    };
-    var poll = setInterval(function () {
-      if (window.__cmsReady && Date.now() - t0 >= 1200) { clearInterval(poll); lift(); }
-    }, 60);
-    setTimeout(function () { clearInterval(poll); lift(); }, 6000);
-  } else if (intro) { intro.remove(); }
 
   /* barra de leitura, voltar ao topo e paralaxe */
   var bar = make('div', 'fx-bar'), top = make('button', 'fx-top', '<svg viewBox="0 0 20 20"><path d="M10 16V4M5 9l5-5 5 5"/></svg>');
