@@ -335,6 +335,45 @@ const INL = /^(A|B|I|EM|STRONG|SPAN|BR|SMALL|U|MARK|SUP|SUB|SVG|IMG)$/;
 const isLeaf = el => !/^(IMG|VIDEO|IFRAME|INPUT|SELECT|TEXTAREA|HR|BR)$/.test(el.tagName) && [...el.children].every(c => INL.test(c.tagName.toUpperCase())) && el.textContent.trim().length > 0;
 
 /* ---------- edição direta no site ---------- */
+const isEditTab = () => mem.get('tab', 'edit') === 'edit';
+/* edita um texto da página do site: o texto fica editável e cada alteração vai para o item certo */
+function editText(el, onText) {
+  el._onText = onText;
+  if (!el._ed) { el._ed = true; el.addEventListener('input', () => el._onText && el._onText(el.textContent.replace(/\s+/g, ' ').trim())); }
+  el.setAttribute('contenteditable', 'true');
+  el.focus(); const r = D.createRange(); r.selectNodeContents(el); r.collapse(false); const sl = W.getSelection(); sl.removeAllRanges(); sl.addRange(r);
+  el.addEventListener('blur', () => el.removeAttribute('contenteditable'), { once: true });
+}
+function editListText(card, el) {
+  const idx = [...card.parentNode.children].indexOf(card), field = el.tagName === 'H3' ? 't' : 'd';
+  seedList('services');
+  editText(el, v => { if (state.services[idx]) { state.services[idx][field] = v; save(); } });
+}
+function editWorkText(el) {
+  const idx = W.__lbCur ? W.__lbCur() : 0, field = el.id === 'lbTitle' ? 't' : 'd';
+  seedList('works');
+  editText(el, v => { if (state.works[idx]) { state.works[idx][field] = v; save(); } });
+}
+async function upWorkPhoto(idx, img, f) {
+  try {
+    stat('Otimizando imagem…');
+    const out = await fitImage(f, { max: 1400 });
+    stat('Salvando imagem…');
+    const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+    seedList('works');
+    const prev = state.works[idx] && state.works[idx].photo; if (prev && /^fb:/.test(prev)) db.doc('imgs/' + prev.slice(3)).delete().catch(() => {});
+    if (state.works[idx]) state.works[idx].photo = 'fb:' + id;
+    img.removeAttribute('srcset'); img.setAttribute('src', out.url); save();
+    stat('Foto salva ✓');
+  } catch (e) { stat('Erro na imagem: ' + e.message, 1); UI.alert(e.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
+}
+function pickWorkPhoto(box) {
+  const img = box.querySelector('img'), idx = W.__lbCur ? W.__lbCur() : 0; if (!img) return;
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*';
+  fi.onchange = () => { const f = fi.files[0]; if (f) upWorkPhoto(idx, img, f); };
+  fi.click();
+}
 function bind() {
   const st = D.createElement('style');
   st.textContent = '.__hov{outline:1px dashed #b88555!important;outline-offset:2px;cursor:pointer!important}.__sel{outline:2px solid #8f5f3a!important;outline-offset:2px}[contenteditable=true]{cursor:text!important}';
@@ -342,11 +381,20 @@ function bind() {
   let hov = null;
   D.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[data-eid]'); if (hov) hov.classList.remove('__hov'); hov = el; if (el && el !== sel) el.classList.add('__hov'); });
   D.addEventListener('click', e => {
-    const c = e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #teamGrid .pro'); if (!c || mem.get('tab', 'edit') === 'edit') return; /* na aba Editar, o clique edita o que foi tocado, sem trocar de aba */
+    const tg = e.target; if (!tg || !tg.closest) return;
+    if (isEditTab()) {
+      const card = tg.closest('#svcGrid .card'), lb = tg.closest('#vLb');
+      if (card && (tg.tagName === 'H3' || tg.tagName === 'P')) { e.preventDefault(); e.stopImmediatePropagation(); sel = null; editListText(card, tg); return; }
+      if (lb && (tg.id === 'lbTitle' || tg.id === 'lbDesc')) { e.preventDefault(); e.stopImmediatePropagation(); editWorkText(tg); return; }
+      if (lb && tg.closest('#lbArt')) { e.preventDefault(); e.stopImmediatePropagation(); pickWorkPhoto(tg.closest('#lbArt')); return; }
+      return; /* cards e trabalhos sem texto: o site abre normalmente (pop-up ou filtro) */
+    }
+    const c = e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #teamGrid .pro'); if (!c) return; /* na aba Editar, o clique edita o que foi tocado, sem trocar de aba */
     e.preventDefault(); e.stopImmediatePropagation();
     openCards(c.closest('#svcGrid') ? 'services' : c.closest('#mosaic') ? 'works' : 'team', [...c.parentNode.children].indexOf(c));
   }, true);
   D.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #vLb')) return;
     const el = e.target.closest && e.target.closest('[data-eid]'); if (!el) return;
     e.preventDefault(); e.stopPropagation(); if (el !== sel) pick(el);
   }, true);
