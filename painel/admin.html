@@ -134,6 +134,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .pane{padding:12px 14px 116px}
   .mtb{display:grid}
   .pdesk{display:none!important}
+  html,body{position:fixed;inset:0;overflow:hidden;width:100%}
+  /* Editar: o editor vira uma folha pequena, aberta só pelo ícone */
+  body.ph-edit aside{flex:0 0 0;height:0;min-height:0;border:0;background:transparent;overflow:visible}
+  body.ph-edit .stage{flex:1 1 auto}
+  body.ph-edit #p-edit{position:fixed;left:0;right:0;bottom:0;z-index:45;max-height:64vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -18px 40px -22px rgba(22,18,15,.45);padding:18px 16px calc(96px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  body.ph-edit.ph-open #p-edit{transform:none}
+  body.ph-edit.ph-open .mtb{z-index:50}
+  body.ph-edit.ph-sel .mtb{grid-template-columns:1fr;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  body.ph-edit.ph-sel .mtb>button{display:none}
+  body.ph-edit.ph-sel .mtb>button.fab{display:flex;justify-self:end;pointer-events:auto}
+  .mtb .fab{display:none;width:54px;height:54px;padding:0;border-radius:50%;align-items:center;justify-content:center;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;box-shadow:0 10px 22px -8px rgba(107,68,41,.7);border:0}
+  .mtb .fab .ic{margin:0;width:22px;height:22px;color:#fff}
+  .mtb .fab .ic-x{display:none}
+  body.ph-open .mtb .fab .ic-x{display:block}
+  body.ph-open .mtb .fab .ic-pen{display:none}
   .seg button span{display:inline}
   .msheet.on .msc{animation:msUp .25s ease-out}
 }
@@ -213,9 +228,10 @@ const MORE = [['marcar', 'userplus', 'Marcar horário'], ['rev', 'star', 'Avalia
 $('#mtb').innerHTML = MTB.map(t => t[0] === 'agenda'
   ? `<button type="button" data-t="agenda" class="big"><span class="bigc">${I('cal')}<em id="m-ag-n"></em></span><span>Agenda</span></button>`
   : `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')
+  + '<button type="button" id="m-ed" class="fab" aria-label="Editar item selecionado">' + I('pen').replace('class="ic', 'class="ic ic-pen') + I('x').replace('class="ic', 'class="ic ic-x') + '</button>'
   + '<button type="button" id="m-more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>Mais</span></button>';
 $('#msheet').innerHTML = `<div class="msc" role="dialog" aria-label="Mais opções"><i class="mgrip"></i><div class="mgrid">${MORE.map(t => `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div class="mfoot"><a href="../index.html" target="_blank" rel="noopener">Ver site</a><button type="button" id="m-out">Sair</button></div></div>`;
-$('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm-more') return $('#msheet').classList.add('on'); tab(b.dataset.t); };
+$('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm-ed') return document.body.classList.toggle('ph-open'); if (b.id === 'm-more') return $('#msheet').classList.add('on'); tab(b.dataset.t); };
 const closeMore = () => $('#msheet').classList.remove('on');
 $('#msheet').onclick = e => {
   if (e.target.id === 'msheet') return closeMore();
@@ -341,6 +357,8 @@ async function fitImage(file, o) {
 }
 function renderInsp() {
   const p = $('#p-edit');
+  document.body.classList.toggle('ph-sel', !!sel);
+  if (!sel) document.body.classList.remove('ph-open');
   if (!sel) { p.innerHTML = '<p class="hint">Clique em qualquer texto, imagem ou botão do site, à esquerda, para editar. As alterações são salvas sozinhas e aparecem no site na hora.</p><p class="hint">Para editar a tela de agendamento (login, dados, calendário, resumo), escolha <b>Tela de agendamento</b> na lista do topo.</p>'; return; }
   const e = state.edits[sel.dataset.eid] || {}, cs = W.getComputedStyle(sel);
   const a = sel.closest('a[data-eid]'), imgs = sel.tagName === 'IMG' ? [sel] : [...sel.querySelectorAll('img[data-eid]')];
@@ -374,7 +392,7 @@ function renderInsp() {
   $p('#i-bg').oninput = ev => setCss('background-color', ev.target.value);
   $p('#i-fs').onchange = ev => setCss('font-size', ev.target.value ? ev.target.value + 'px' : '');
   $p('#i-al').onchange = ev => setCss('text-align', ev.target.value);
-  $p('#b-rev').onclick = () => { delete state.edits[sel.dataset.eid]; save(); sel = null; setTimeout(() => ifr.contentWindow.location.reload(), 900); };
+  $p('#b-rev').onclick = () => { delete state.edits[sel.dataset.eid]; save(); sel = null; renderInsp(); setTimeout(() => ifr.contentWindow.location.reload(), 900); };
   $p('#b-dup').onclick = () => {
     const c = sel.cloneNode(true), stamp = 'a' + Date.now().toString(36); let k = 0;
     [c, ...c.querySelectorAll('*')].forEach(x => { x.classList.remove('__sel', '__hov'); x.removeAttribute('contenteditable'); if (x.dataset && x.dataset.eid) x.dataset.eid = stamp + '.' + (k++); });
@@ -396,7 +414,7 @@ function renderInsp() {
 }
 
 /* ---------- abas ---------- */
-function tab(t) { mem.set('tab', t); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.body.classList.toggle('ph-edit', t === 'edit'); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
+function tab(t) { mem.set('tab', t); document.body.classList.remove('ph-open'); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.body.classList.toggle('ph-edit', t === 'edit'); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
 $('#goto').onchange = e => {
   if (!W) return; const v = e.target.value;
@@ -487,7 +505,7 @@ function renderCards(focus) {
     + L.map((it, i) => itemHTML(ck, it, i, L.length)).join('')
     + `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`;
   $$('[data-th]', p).forEach(im => { const v = im.dataset.th; if (!v) return; if (/^fb:/.test(v)) W.__cms.getImg(v.slice(3)).then(d => { if (d) im.src = d; }); else im.src = v; });
-  if (focus != null) { const el = $$('.it', p)[focus]; if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
+  if (focus != null) { const el = $$('.it', p)[focus]; if (el) { if (isPh()) p.scrollTo({ top: p.scrollTop + el.getBoundingClientRect().top - p.getBoundingClientRect().top - 90, behavior: 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
 }
 function openCards(k, i) { ck = k; mem.set('ck', k); tab('cards'); renderCards(i); }
 $('#p-cards').addEventListener('click', async e => {
