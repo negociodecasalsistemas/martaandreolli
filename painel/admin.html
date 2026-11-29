@@ -133,7 +133,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   body.ph-edit aside{flex:1 1 54%;border-top:1px solid var(--line)}
   .tabs{display:none}
   .pane{padding:12px 14px 116px}
-  .mtb{display:grid;bottom:var(--kb,0px)}
+  .mtb{display:grid!important;visibility:visible!important;opacity:1!important;bottom:var(--kb,0px);z-index:60}
   #m-opt{display:none;position:absolute;right:12px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;font-size:17px;padding:0;align-items:center;justify-content:center}
   body.ph-edit.ph-sel #m-opt{display:flex}
   .pdesk{display:none!important}
@@ -227,7 +227,11 @@ $('#msheet').innerHTML = `<div class="msc" role="dialog" aria-label="Mais opçõ
 $('#m-opt').onclick = () => document.body.classList.toggle('ph-open');
 /* quando o teclado do celular sobe, a barra sobe junto (em vez de sumir) */
 if (window.visualViewport) {
-  const vv = window.visualViewport, fitKb = () => document.documentElement.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px');
+  const vv = window.visualViewport, fitKb = () => {
+    /* com zoom da tela (pinça ou toque duplo) o cálculo não vale: a barra fica onde está. Nunca sobe além de 60% da tela. */
+    const raw = vv.scale > 1.01 ? 0 : Math.round(innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty('--kb', Math.min(Math.max(0, raw), Math.round(innerHeight * 0.6)) + 'px');
+  };
   vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); fitKb();
 }
 $('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm-more') return $('#msheet').classList.add('on'); tab(b.dataset.t); };
@@ -338,7 +342,7 @@ function bind() {
   let hov = null;
   D.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[data-eid]'); if (hov) hov.classList.remove('__hov'); hov = el; if (el && el !== sel) el.classList.add('__hov'); });
   D.addEventListener('click', e => {
-    const c = e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #teamGrid .pro'); if (!c) return;
+    const c = e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #teamGrid .pro'); if (!c || mem.get('tab', 'edit') === 'edit') return; /* na aba Editar, o clique edita o que foi tocado, sem trocar de aba */
     e.preventDefault(); e.stopImmediatePropagation();
     openCards(c.closest('#svcGrid') ? 'services' : c.closest('#mosaic') ? 'works' : 'team', [...c.parentNode.children].indexOf(c));
   }, true);
