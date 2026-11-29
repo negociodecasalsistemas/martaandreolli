@@ -123,6 +123,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   body{height:100dvh}
   #app{height:100dvh;grid-template-rows:52px minmax(0,1fr)}
   .bar{padding:0 10px;gap:8px}
+  .bar{position:relative}
   .bar #goto{flex:1;min-width:0;max-width:190px}
   #stat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
   .main{display:flex;flex-direction:column;min-height:0;grid-template-columns:none}
@@ -132,23 +133,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   body.ph-edit aside{flex:1 1 54%;border-top:1px solid var(--line)}
   .tabs{display:none}
   .pane{padding:12px 14px 116px}
-  .mtb{display:grid}
+  .mtb{display:grid;bottom:var(--kb,0px)}
+  #m-opt{display:none;position:absolute;right:12px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;font-size:17px;padding:0;align-items:center;justify-content:center}
+  body.ph-edit.ph-sel #m-opt{display:flex}
   .pdesk{display:none!important}
   html,body{position:fixed;inset:0;overflow:hidden;width:100%}
   /* Editar: o editor vira uma folha pequena, aberta só pelo ícone */
   body.ph-edit aside{flex:0 0 0;height:0;min-height:0;border:0;background:transparent;overflow:visible}
   body.ph-edit .stage{flex:1 1 auto}
-  body.ph-edit #p-edit{position:fixed;left:0;right:0;bottom:0;z-index:45;max-height:64vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -18px 40px -22px rgba(22,18,15,.45);padding:18px 16px calc(96px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  body.ph-edit #p-edit{position:fixed;left:0;right:0;bottom:calc(var(--kb,0px) + 80px);z-index:45;max-height:64vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -18px 40px -22px rgba(22,18,15,.45);padding:18px 16px calc(96px + env(safe-area-inset-bottom,0px));transform:translateY(calc(100% + 140px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
   body.ph-edit.ph-open #p-edit{transform:none}
-  body.ph-edit.ph-open .mtb{z-index:50}
-  body.ph-edit.ph-sel .mtb{grid-template-columns:1fr;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
-  body.ph-edit.ph-sel .mtb>button{display:none}
-  body.ph-edit.ph-sel .mtb>button.fab{display:flex;justify-self:end;pointer-events:auto}
-  .mtb .fab{display:none;width:54px;height:54px;padding:0;border-radius:50%;align-items:center;justify-content:center;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;box-shadow:0 10px 22px -8px rgba(107,68,41,.7);border:0}
-  .mtb .fab .ic{margin:0;width:22px;height:22px;color:#fff}
-  .mtb .fab .ic-x{display:none}
-  body.ph-open .mtb .fab .ic-x{display:block}
-  body.ph-open .mtb .fab .ic-pen{display:none}
   .seg button span{display:inline}
   .msheet.on .msc{animation:msUp .25s ease-out}
 }
@@ -184,7 +178,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <strong>Painel</strong>
     <select id="goto" title="Página do site que você está editando"><optgroup label="Página inicial"><option value="#topo">Topo</option><option value="#servicos">Serviços</option><option value="#portfolio">Portfólio</option><option value="#sobre">Sobre</option><option value="#equipe">Equipe</option><option value="#depoimentos">Clientes</option><option value="#local">Onde estamos</option></optgroup><optgroup label="Outras páginas"><option value="#agendar">Tela de agendamento</option></optgroup></select>
     <div class="seg pdesk" id="vw" role="group" aria-label="Visualização"><i></i><button type="button" data-m="0" class="on" aria-pressed="true" title="Computador"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/></svg><span>Computador</span></button><button type="button" data-m="1" aria-pressed="false" title="Celular"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/></svg><span>Celular</span></button></div>
-    <span id="stat" class="hint"></span>
+    <button type="button" id="m-opt" aria-label="Opções do item selecionado">✎</button><span id="stat" class="hint"></span>
     <span class="sp"></span>
     <a href="../index.html" target="_blank" class="hint pdesk" style="display:flex;align-items:center;gap:5px;text-decoration:none">Ver site <svg class="ic" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M17.5 14v3.6a1.9 1.9 0 01-1.9 1.9H6.4a1.9 1.9 0 01-1.9-1.9V8.4a1.9 1.9 0 011.9-1.9H10"/></svg></a>
     <span id="who" class="hint pdesk"></span>
@@ -228,10 +222,15 @@ const MORE = [['marcar', 'userplus', 'Marcar horário'], ['rev', 'star', 'Avalia
 $('#mtb').innerHTML = MTB.map(t => t[0] === 'agenda'
   ? `<button type="button" data-t="agenda" class="big"><span class="bigc">${I('cal')}<em id="m-ag-n"></em></span><span>Agenda</span></button>`
   : `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')
-  + '<button type="button" id="m-ed" class="fab" aria-label="Editar item selecionado">' + I('pen').replace('class="ic', 'class="ic ic-pen') + I('x').replace('class="ic', 'class="ic ic-x') + '</button>'
   + '<button type="button" id="m-more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>Mais</span></button>';
 $('#msheet').innerHTML = `<div class="msc" role="dialog" aria-label="Mais opções"><i class="mgrip"></i><div class="mgrid">${MORE.map(t => `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div class="mfoot"><a href="../index.html" target="_blank" rel="noopener">Ver site</a><button type="button" id="m-out">Sair</button></div></div>`;
-$('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm-ed') return document.body.classList.toggle('ph-open'); if (b.id === 'm-more') return $('#msheet').classList.add('on'); tab(b.dataset.t); };
+$('#m-opt').onclick = () => document.body.classList.toggle('ph-open');
+/* quando o teclado do celular sobe, a barra sobe junto (em vez de sumir) */
+if (window.visualViewport) {
+  const vv = window.visualViewport, fitKb = () => document.documentElement.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px');
+  vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); fitKb();
+}
+$('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm-more') return $('#msheet').classList.add('on'); tab(b.dataset.t); };
 const closeMore = () => $('#msheet').classList.remove('on');
 $('#msheet').onclick = e => {
   if (e.target.id === 'msheet') return closeMore();
@@ -358,6 +357,7 @@ function pick(el) {
   sel = el; el.classList.remove('__hov'); el.classList.add('__sel');
   if (isLeaf(el)) { el.setAttribute('contenteditable', 'true'); el.focus(); }
   tab('edit'); renderInsp();
+  if (isPh() && el.tagName === 'IMG') { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.onchange = () => { const f = fi.files[0]; if (f) upImage(el, f); }; fi.click(); }
 }
 function setCss(prop, val) {
   sel.style.setProperty(prop, val);
@@ -390,6 +390,19 @@ async function fitImage(file, o) {
   if (url.length > 900000) throw new Error('a imagem continua grande demais mesmo reduzida');
   return { url, w, h };
 }
+async function upImage(im, f) {
+  try {
+    stat('Otimizando imagem…');
+    const box = im.getBoundingClientRect(), want = Math.min(1600, Math.max(700, Math.round(Math.max(box.width, box.height) * 2) || 1200));
+    const out = await fitImage(f, { max: want });
+    stat('Salvando imagem…');
+    const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+    const prev = (state.edits[im.dataset.eid] || {}).src; if (prev && prev.startsWith('fb:')) db.doc('imgs/' + prev.slice(3)).delete().catch(() => {});
+    im.removeAttribute('srcset'); im.setAttribute('src', out.url); rec(im, { src: 'fb:' + id });
+    stat('Imagem salva ✓ (' + out.w + '×' + out.h + ', ' + Math.round(out.url.length * 0.75 / 1024) + ' KB)'); renderInsp();
+  } catch (e) { stat('Erro na imagem: ' + e.message, 1); UI.alert(e.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
+}
 function renderInsp() {
   const p = $('#p-edit');
   document.body.classList.toggle('ph-sel', !!sel);
@@ -410,20 +423,7 @@ function renderInsp() {
   const $p = s => $(s, p);
   if (a) $p('#i-href').onchange = ev => { a.setAttribute('href', ev.target.value); rec(a, { href: ev.target.value }); };
   $$('[data-img]', p).forEach(inp => inp.onchange = () => { const im = imgs[inp.dataset.img]; im.removeAttribute('srcset'); im.setAttribute('src', inp.value); rec(im, { src: inp.value }); });
-  $$('[data-up]', p).forEach(inp => inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return; const im = imgs[inp.dataset.up];
-    try {
-      stat('Otimizando imagem…');
-      const box = im.getBoundingClientRect(), want = Math.min(1600, Math.max(700, Math.round(Math.max(box.width, box.height) * 2) || 1200));
-      const out = await fitImage(f, { max: want });
-      stat('Salvando imagem…');
-      const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
-      const prev = (state.edits[im.dataset.eid] || {}).src; if (prev && prev.startsWith('fb:')) db.doc('imgs/' + prev.slice(3)).delete().catch(() => {});
-      im.removeAttribute('srcset'); im.setAttribute('src', out.url); rec(im, { src: 'fb:' + id });
-      stat('Imagem salva ✓ (' + out.w + '×' + out.h + ', ' + Math.round(out.url.length * 0.75 / 1024) + ' KB)'); renderInsp();
-    } catch (e) { stat('Erro na imagem: ' + e.message, 1); UI.alert(e.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
-  });
+  $$('[data-up]', p).forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (f) upImage(imgs[inp.dataset.up], f); });
   $p('#i-c').oninput = ev => setCss('color', ev.target.value);
   $p('#i-bg').oninput = ev => setCss('background-color', ev.target.value);
   $p('#i-fs').onchange = ev => setCss('font-size', ev.target.value ? ev.target.value + 'px' : '');
