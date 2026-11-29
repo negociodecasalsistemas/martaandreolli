@@ -263,9 +263,36 @@ auth.onAuthStateChanged(async u => {
 });
 
 /* ---------- carregar conteúdo e abrir o site ---------- */
-async function start() {
-  try { const s = await db.doc('site/content').get(); if (s.exists) state = Object.assign(state, s.data()); } catch (e) { stat('Erro ao ler: ' + e.message, 1); }
+let seenAt = 0, lastSavedAt = 0, siteStale = false;
+/* aplica o conteúdo vindo do banco (feito em outro aparelho ou aba) sem perder o que está na tela */
+function applyRemote(d) {
+  const { updatedAt, by, ...rest } = d;
+  state = Object.assign({ edits: {}, adds: [], vars: {}, quotes: null, instagram: '' }, rest);
   state.edits = state.edits || {}; state.adds = state.adds || []; state.vars = state.vars || {};
+  seenAt = updatedAt || seenAt;
+  const cur = mem.get('tab', 'edit'), ae = document.activeElement;
+  const typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
+  if (!typing) tab(cur);
+  refreshSite();
+}
+function refreshSite() {
+  if (sel) { siteStale = true; return; }
+  siteStale = false;
+  try { ifr.contentWindow.location.reload(); } catch (e) {}
+}
+async function start() {
+  try { const s = await db.doc('site/content').get(); if (s.exists) { const d = s.data(); seenAt = d.updatedAt || 0; state = Object.assign(state, d); } } catch (e) { stat('Erro ao ler: ' + e.message, 1); }
+  state.edits = state.edits || {}; state.adds = state.adds || []; state.vars = state.vars || {};
+  let ready = false;
+  db.doc('site/content').onSnapshot(s => {
+    if (!ready) { ready = true; if (!s.exists) return; if (s.data().updatedAt === seenAt) return; }  /* primeira leitura já foi carregada acima */
+    if (!s.exists) return;
+    const d = s.data();
+    if (d.updatedAt === seenAt || d.updatedAt === lastSavedAt) return;  /* eco do próprio salvamento */
+    if (savePending) return;                            /* esta aba tem alteração pendente: não sobrescreve */
+    applyRemote(d);
+    stat('Atualizado por outro aparelho ✓');
+  }, () => {});
   renderAgenda(); watchAgenda();
   ifr.onload = () => {
     W = ifr.contentWindow; D = W.document; let t = 0;
@@ -282,7 +309,8 @@ async function doSave() {
   savePending = false;
   try {
     const body = JSON.stringify(state); if (body.length > 900000) throw new Error('conteúdo muito grande');
-    await db.doc('site/content').set({ ...JSON.parse(body), updatedAt: Date.now(), by: me });
+    lastSavedAt = Date.now();
+    await db.doc('site/content').set({ ...JSON.parse(body), updatedAt: lastSavedAt, by: me });
     stat('Salvo ✓ (já no ar)');
   } catch (e) { stat('Erro ao salvar: ' + e.message, 1); }
 }
@@ -365,6 +393,7 @@ async function fitImage(file, o) {
 function renderInsp() {
   const p = $('#p-edit');
   document.body.classList.toggle('ph-sel', !!sel);
+  if (!sel && siteStale) setTimeout(refreshSite, 300);
   if (!sel) document.body.classList.remove('ph-open');
   if (!sel) { p.innerHTML = '<p class="hint">Clique em qualquer texto, imagem ou botão do site, à esquerda, para editar. As alterações são salvas sozinhas e aparecem no site na hora.</p><p class="hint">Para editar a tela de agendamento (login, dados, calendário, resumo), escolha <b>Tela de agendamento</b> na lista do topo.</p>'; return; }
   const e = state.edits[sel.dataset.eid] || {}, cs = W.getComputedStyle(sel);
