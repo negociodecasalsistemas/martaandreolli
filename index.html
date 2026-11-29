@@ -181,6 +181,7 @@ h2{font-size:clamp(2.3rem,4.6vw,3.7rem);margin-top:14px}
 .tile:hover .plus{transform:none;opacity:1}
 .tile .plus svg{width:18px;height:18px;transform:none!important}
 .tile.hide{display:none}
+.card[role=button],.tile[role=button]{cursor:pointer}
 
 /* about */
 .about .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:center}
@@ -879,7 +880,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
   var eh = function(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}); };
   function renderServices(){
     $('#svcGrid').innerHTML = SERVICES.map(function(s){
-      return '<button class="card" data-svc="'+eh(s.id)+'"><span class="ic"><svg class="ico"><use href="#i-'+eh(s.ic||'brilho')+'"/></svg></span><h3>'+eh(s.t)+'</h3><p>'+eh(s.d)+'</p><span class="price">Ver trabalhos e valores'+arrow+'</span></button>';
+      return '<div class="card" role="button" tabindex="0" data-svc="'+eh(s.id)+'"><span class="ic"><svg class="ico"><use href="#i-'+eh(s.ic||'brilho')+'"/></svg></span><h3>'+eh(s.t)+'</h3><p>'+eh(s.d)+'</p><span class="price">Ver trabalhos e valores'+arrow+'</span></div>';
     }).join('');
   }
   var PF = '';
@@ -905,7 +906,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
     $('#mosaic').innerHTML = WORKS.map(function(w,i){
       var ls = linesOf(w), names = ls.map(function(l){return svcName(l.svc);}).filter(function(n,k,a){return a.indexOf(n)===k;}).join(' · ');
       var inner = art(i+1,w.pal||0,motifOf(w.cat)) + pic(eh(w.photo!==undefined ? w.photo : PHOTOS[w.id]));
-      return '<button class="tile '+eh(w.cls||'')+'" data-w="'+i+'" data-svcs="'+eh(ls.map(function(l){return l.svc;}).join(' '))+'" aria-label="Abrir '+eh(w.t)+'">'+inner+'<span class="over"><small>'+eh(names)+'</small><b>'+eh(w.t)+'</b></span><span class="plus"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></button>';
+      return '<div class="tile '+eh(w.cls||'')+'" role="button" tabindex="0" data-w="'+i+'" data-svcs="'+eh(ls.map(function(l){return l.svc;}).join(' '))+'" aria-label="Abrir '+eh(w.t)+'">'+inner+'<span class="over"><small>'+eh(names)+'</small><b>'+eh(w.t)+'</b></span><span class="plus"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></div>';
     }).join('');
     applyFilter();
   }
@@ -967,6 +968,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
     var nm = (l.n && l.n!==w.t) ? '<b>'+eh(l.n)+'</b>' : '';
     return '<div class="lbl '+cls+'"><div><small>'+eh(svcName(l.svc))+'</small>'+nm+'</div><strong class="pr">'+priceHTML(l.p)+'</strong><button class="btn solid" type="button" data-bk="'+eh(l.svc)+'" data-opt="'+eh(w.id+':'+j)+'">'+btn+'</button></div>';
   }
+  window.__lbCur = function(){ return cur; };
   function show(i){
     cur = i; var w = WORKS[cur];
     var ti = $('.tile[data-w="'+cur+'"] img.pic'), ps = ti ? (ti.getAttribute('src')||'') : '';
@@ -986,6 +988,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
     if(!v.length) return; var k = v.indexOf(cur); show(v[(k+n+v.length)%v.length]);
   }
   $('#mosaic').addEventListener('click',function(e){ var t = e.target.closest('.tile'); if(!t) return; show(+t.dataset.w); open($('#vLb')); });
+  document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('.card[role=button], .tile[role=button]')){ e.preventDefault(); e.target.click(); } });
   $('#lbPrev').onclick = function(){step(-1)}; $('#lbNext').onclick = function(){step(1)};
   $('#lbLines').addEventListener('click',function(e){
     var b = e.target.closest('[data-bk]'); if(!b) return;
