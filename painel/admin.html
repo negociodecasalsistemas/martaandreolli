@@ -140,7 +140,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   html,body{position:fixed;inset:0;overflow:hidden;width:100%}
   /* Editar: o editor vira uma folha pequena, aberta só pelo ícone */
   body.ph-edit aside{flex:0 0 0;height:0;min-height:0;border:0;background:transparent;overflow:visible}
-  body.ph-edit .stage{flex:1 1 auto}
+  body.ph-edit .stage{flex:1 1 auto;margin-bottom:calc(var(--mtb,80px) + var(--kb,0px))}
   body.ph-edit #p-edit{position:fixed;left:0;right:0;bottom:calc(var(--kb,0px) + 80px);z-index:45;max-height:64vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -18px 40px -22px rgba(22,18,15,.45);padding:18px 16px calc(96px + env(safe-area-inset-bottom,0px));transform:translateY(calc(100% + 140px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
   body.ph-edit.ph-open #p-edit{transform:none}
   .seg button span{display:inline}
