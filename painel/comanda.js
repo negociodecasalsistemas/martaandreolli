@@ -139,9 +139,10 @@
       document.head.appendChild(sc);
     }));
   };
-  var makePdf = async function (b, o) {
-    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'h2c');
-    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
+  var makePdf = async function (b, o, prog) {
+    prog = prog || function () {};
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'h2c'); prog(1, 'Preparando o gerador');
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf'); prog(2, 'Carregando o PDF');
     var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';
     document.body.appendChild(f);
@@ -149,16 +150,18 @@
       var d = f.contentWindow.document; d.open(); d.write(window.comandaHTML(b, o)); d.close();
       await new Promise(function (r) { setTimeout(r, 400); });
       if (d.fonts && d.fonts.ready) await Promise.race([d.fonts.ready, new Promise(function (r) { setTimeout(r, 1800); })]);
+      prog(3, 'Montando a comanda');
       var canvas = await window.html2canvas(d.body, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 794 });
+      prog(4, 'Desenhando a página');
       var W2 = canvas.width / 2, H2 = canvas.height / 2;
       var pdf = new window.jspdf.jsPDF({ unit: 'px', format: [W2, H2], orientation: 'portrait' });
-      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, W2, H2);
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, W2, H2); prog(5, 'Finalizando o arquivo');
       var nome = String(b.nome || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       return new File([pdf.output('blob')], 'comanda-' + nome + '-' + (b.date || '') + '.pdf', { type: 'application/pdf' });
     } finally { if (f.parentNode) f.parentNode.removeChild(f); }
   };
-  var sharePdf = async function (b, o) {
-    var file = await makePdf(b, o);
+  var sharePdf = async function (b, o, prog) {
+    var file = await makePdf(b, o, prog); prog && prog(6, 'PDF pronto');
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: 'Comanda' }); return;
     }
@@ -190,9 +193,20 @@
       var c = k.dataset.c;
       if (c === 'x') return close();
       if (c === 'print') { close(); printNow(b, o); return; }
-      var msg = wrap.querySelector('[data-msg]'); msg.textContent = 'Gerando PDF…';
-      try { await sharePdf(b, o); close(); }
-      catch (err) { if (err && err.name === 'AbortError') return close(); msg.textContent = 'Não foi possível gerar o PDF: ' + (err.message || err); }
+      var box = wrap.firstChild, steps = 6, t0 = Date.now();
+      box.innerHTML = '<h3 style="margin:0 0 6px;font:700 18px system-ui,sans-serif;color:#16120f">Gerando PDF</h3>'
+        + '<p style="margin:0 0 14px;font:400 14px system-ui,sans-serif;color:#6b625a">Aguarde um instante, estamos preparando a comanda.</p>'
+        + '<div style="height:10px;border-radius:999px;background:#f1ebe3;overflow:hidden"><i data-bar style="display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#b88555,#8f5f3a);transition:width .35s ease"></i></div>'
+        + '<p data-step style="margin:10px 0 0;font:400 13px system-ui,sans-serif;color:#6b625a">Iniciando…</p>';
+      var bar = box.querySelector('[data-bar]'), lab = box.querySelector('[data-step]');
+      var prog = function (n, text) { bar.style.width = Math.round(n / steps * 100) + '%'; lab.textContent = text + ' (' + n + ' de ' + steps + ')'; };
+      try { await sharePdf(b, o, prog); close(); }
+      catch (err) {
+        if (err && err.name === 'AbortError') return close();
+        box.innerHTML = '<h3 style="margin:0 0 6px;font:700 18px system-ui,sans-serif;color:#16120f">Não foi possível gerar o PDF</h3>'
+          + '<p style="margin:0 0 16px;font:400 14px system-ui,sans-serif;color:#6b625a">' + String(err && err.message || err).replace(/[<>&]/g, '') + '</p>'
+          + '<button type="button" data-c="x" style="' + BTN + ';width:100%">Fechar</button>';
+      }
     };
   };
   window.printComanda = function (b, o) { chooser(b, o); };
