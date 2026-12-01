@@ -121,7 +121,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* celular (até 900px): painel em tela cheia, barra inferior e agenda em destaque */
 @media(max-width:900px){
   body{height:100dvh}
-  #app{height:100dvh;grid-template-rows:52px minmax(0,1fr)}
+  #app{height:100dvh;grid-template-rows:52px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+  .bar{min-width:0;overflow:hidden}
+  #stat{flex:1 1 0;width:0;min-width:0}
+  .main,aside{width:100%}
+  .mcard .row{flex-wrap:wrap}
   .bar{padding:0 10px;gap:8px}
   .bar{position:relative}
   .bar #goto{flex:1;min-width:0;max-width:190px}
@@ -837,8 +841,9 @@ function mCard(b) {
 }
 function renderMobAgenda() {
   const p = $('#p-agenda'); if (!p) return;
-  p.innerHTML = `<div class="msub"><button type="button" data-sub="cal" class="${mSub === 'cal' ? 'on' : ''}">Calendário</button><button type="button" data-sub="lst" class="${mSub === 'lst' ? 'on' : ''}">Agendamentos<em id="m-pend"></em></button></div>
+  p.innerHTML = `<div class="msub" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-sub="cal" class="${mSub === 'cal' ? 'on' : ''}">Calendário</button><button type="button" data-sub="man" class="${mSub === 'man' ? 'on' : ''}">Agendar</button><button type="button" data-sub="lst" class="${mSub === 'lst' ? 'on' : ''}">Agendamentos<em id="m-pend"></em></button></div>
     <div id="m-cal" ${mSub === 'cal' ? '' : 'hidden'}></div>
+    <div id="m-man" ${mSub === 'man' ? '' : 'hidden'}></div>
     <div id="m-lst" ${mSub === 'lst' ? '' : 'hidden'}></div>
     <div id="m-wa" class="card" ${mSub === 'lst' ? '' : 'hidden'}><label style="margin-top:0">WhatsApp que recebe as confirmações</label><input id="ag-wa" inputmode="tel" placeholder="(15) 99605-4322" value="${esc(state.whats || '')}"><div class="hint">Em branco, usa (15) 99605-4322. Salva sozinho.</div></div>`;
   $('#ag-wa', p).oninput = e => { state.whats = e.target.value.replace(/[^\d()\s+-]/g, ''); save(); };
@@ -846,19 +851,20 @@ function renderMobAgenda() {
     const s = e.target.closest('[data-sub]'); if (s) { mSub = s.dataset.sub; return renderMobAgenda(); }
     const cm = e.target.closest('[data-cm]'); if (cm) { const d = new Date(mMonth.y, mMonth.m + (+cm.dataset.cm), 1); mMonth = { y: d.getFullYear(), m: d.getMonth() }; return drawMobCal(); }
     const cd = e.target.closest('[data-cday]'); if (cd) { mDay = cd.dataset.cday; return drawMobCal(); }
-    const fr = e.target.closest('[data-free]'); if (fr) { mc.date = mDay; mc.t = fr.dataset.free; mc.opt = mc.optn = mc.price = ''; return tab('marcar'); }
-    if (e.target.closest('[data-newday]')) { mc.date = mDay; mc.t = ''; return tab('marcar'); }
+    const fr = e.target.closest('[data-free]'); if (fr) { mc.date = mDay; mc.t = fr.dataset.free; mc.opt = mc.optn = mc.price = ''; mSub = 'man'; return renderMobAgenda(); }
+    if (e.target.closest('[data-newday]')) { mc.date = mDay; mc.t = ''; mSub = 'man'; return renderMobAgenda(); }
     agClick(e);
   };
   drawMobAgenda();
 }
 function drawMobAgenda() {
+  const mm = $('#m-man'); if (mm && mSub === 'man' && !mm.innerHTML) renderMarcar(mm);
   const pend = AG.groups(BK.filter(b => b.status === 'pendente')).length;
   const badge = $('#m-ag-n'); if (badge) { badge.textContent = pend; badge.classList.toggle('on', pend > 0); }
   const pc = $('#m-pend'); if (pc) { pc.textContent = pend; pc.style.display = pend ? '' : 'none'; }
   if (!$('#m-cal')) return;
   if (agErr) { $('#m-cal').innerHTML = $('#m-lst').innerHTML = '<p class="hint err">' + esc(agErr) + '</p>'; return; }
-  if (mSub === 'cal') drawMobCal(); else drawMobList();
+  if (mSub === 'cal') drawMobCal(); else if (mSub === 'lst') drawMobList();
 }
 function drawMobCal() {
   const box = $('#m-cal'); if (!box) return;
@@ -1151,8 +1157,8 @@ function dayStatus(k) {
   if (l.every(x => !x.free)) return 'dia lotado';
   return bs.length ? bs.length + ' agendado(s)' : 'livre';
 }
-function renderMarcar() {
-  const p = $('#p-marcar'), sv = svcList(), tk = todayKey();
+function renderMarcar(host) {
+  const p = host || $('#p-marcar'), sv = svcList(), tk = todayKey();
   if (!mc.date || mc.date < tk) mc.date = tk; if (!mc.svc && sv[0]) mc.svc = sv[0].id;
   p.innerHTML = `<p class="hint" style="margin-top:0">Para encaixar uma cliente, inclusive em dia fechado, lotado ou fora dos horários liberados. O agendamento já fica <b>confirmado</b> e o horário é bloqueado para as outras clientes.</p>
   <div class="card">
