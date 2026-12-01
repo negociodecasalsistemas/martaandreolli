@@ -114,7 +114,7 @@
   };
 
   /* imprime sem abrir pop-up: escreve a comanda em um iframe invisível e chama print() */
-  window.printComanda = function (b, o) {
+  var printNow = function (b, o) {
     var f = document.createElement('iframe');
     f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';
@@ -129,4 +129,71 @@
       });
     }, 250);
   };
+
+  /* PDF: gera o arquivo no próprio navegador (bibliotecas carregadas sob demanda) */
+  var libs = {};
+  var loadLib = function (url, key) {
+    return libs[key] || (libs[key] = new Promise(function (res, rej) {
+      var sc = document.createElement('script'); sc.src = url; sc.onload = res;
+      sc.onerror = function () { rej(new Error('não foi possível carregar o gerador de PDF (verifique a internet)')); };
+      document.head.appendChild(sc);
+    }));
+  };
+  var makePdf = async function (b, o) {
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'h2c');
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
+    var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';
+    document.body.appendChild(f);
+    try {
+      var d = f.contentWindow.document; d.open(); d.write(window.comandaHTML(b, o)); d.close();
+      await new Promise(function (r) { setTimeout(r, 400); });
+      if (d.fonts && d.fonts.ready) await Promise.race([d.fonts.ready, new Promise(function (r) { setTimeout(r, 1800); })]);
+      var canvas = await window.html2canvas(d.body, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 794 });
+      var W2 = canvas.width / 2, H2 = canvas.height / 2;
+      var pdf = new window.jspdf.jsPDF({ unit: 'px', format: [W2, H2], orientation: 'portrait' });
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, W2, H2);
+      var nome = String(b.nome || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return new File([pdf.output('blob')], 'comanda-' + nome + '-' + (b.date || '') + '.pdf', { type: 'application/pdf' });
+    } finally { if (f.parentNode) f.parentNode.removeChild(f); }
+  };
+  var sharePdf = async function (b, o) {
+    var file = await makePdf(b, o);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Comanda' }); return;
+    }
+    var url = URL.createObjectURL(file), a = document.createElement('a');
+    a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  };
+
+  /* ao clicar em Imprimir, a pessoa escolhe entre imprimir ou compartilhar em PDF */
+  var BTN = 'padding:14px;border-radius:14px;border:1px solid #e6ddd2;background:#faf6f0;font:600 15px system-ui,sans-serif;color:#16120f;cursor:pointer';
+  var BTN_MAIN = 'padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#b88555,#8f5f3a);font:600 15px system-ui,sans-serif;color:#fff;cursor:pointer';
+  var chooser = function (b, o) {
+    var old = document.getElementById('cmChoose'); if (old) old.remove();
+    var wrap = document.createElement('div'); wrap.id = 'cmChoose';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(22,18,15,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    wrap.innerHTML = '<div style="background:#fff;border-radius:20px;padding:22px;max-width:340px;width:100%;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)">'
+      + '<h3 style="margin:0 0 6px;font:700 18px system-ui,sans-serif;color:#16120f">Comanda</h3>'
+      + '<p style="margin:0 0 16px;font:400 14px system-ui,sans-serif;color:#6b625a">Como você quer usar a comanda?</p>'
+      + '<div style="display:grid;gap:10px">'
+      + '<button type="button" data-c="pdf" style="' + BTN_MAIN + '">Compartilhar em PDF</button>'
+      + '<button type="button" data-c="print" style="' + BTN + '">Imprimir</button>'
+      + '<button type="button" data-c="x" style="' + BTN + '">Cancelar</button>'
+      + '</div><p data-msg style="font:400 13px system-ui,sans-serif;color:#6b625a;margin:12px 0 0"></p></div>';
+    document.body.appendChild(wrap);
+    var close = function () { wrap.remove(); };
+    wrap.onclick = async function (e) {
+      if (e.target === wrap) return close();
+      var k = e.target.closest && e.target.closest('[data-c]'); if (!k) return;
+      var c = k.dataset.c;
+      if (c === 'x') return close();
+      if (c === 'print') { close(); printNow(b, o); return; }
+      var msg = wrap.querySelector('[data-msg]'); msg.textContent = 'Gerando PDF…';
+      try { await sharePdf(b, o); close(); }
+      catch (err) { if (err && err.name === 'AbortError') return close(); msg.textContent = 'Não foi possível gerar o PDF: ' + (err.message || err); }
+    };
+  };
+  window.printComanda = function (b, o) { chooser(b, o); };
 })();
