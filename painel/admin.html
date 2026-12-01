@@ -133,6 +133,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   body.ph-edit aside{flex:1 1 54%;border-top:1px solid var(--line)}
   .tabs{display:none}
   .pane{padding:12px 14px 116px}
+  html,body,#app{width:100%;max-width:100vw;overflow:hidden}
+  .main,aside,.pane{min-width:0;max-width:100%}
+  .pane{overflow-x:hidden}
+  .pane *{max-width:100%}
+  .fin-sum{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mtb{display:grid!important;visibility:visible!important;opacity:1!important;bottom:var(--kb,0px);z-index:60}
   #m-opt{display:none;position:absolute;right:12px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;font-size:17px;padding:0;align-items:center;justify-content:center}
   body.ph-edit.ph-sel #m-opt{display:flex}
@@ -146,6 +151,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .seg button span{display:inline}
   .msheet.on .msc{animation:msUp .25s ease-out}
 }
+.fin-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.fin-sum div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 8px}
+.fin-sum span{display:block;font-size:11px;color:var(--mut)}
+.fin-sum b{font-size:14px}
+.pos{color:#2e6b43}.neg{color:#a3392b}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.fform input,.fform label{display:block;width:100%}
+.fform label{font-size:12px;color:var(--mut);margin:10px 0 4px}
+.fform input{padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit}
+.bar2{height:10px;border-radius:9px;background:#f1ebe3;overflow:hidden;margin-bottom:6px}
+.bar2 i{display:block;height:100%;border-radius:9px}
+.mtitle{margin:0 0 12px;font-size:16px}
 @keyframes msUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 </style>
 <script src="firebase-config.js"></script>
@@ -198,6 +215,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="pane" id="p-redes"></div>
       <div class="pane" id="p-cores"></div>
       <div class="pane" id="p-acc"></div>
+      <div class="pane" id="p-fin"></div>
     </aside>
   </div>
 </div>
@@ -212,29 +230,18 @@ firebase.initializeApp(FB_CFG);
 /* URL limpa (só o domínio). O caminho fica guardado na aba para o recarregar voltar para cá (ver index.html) */
 try { sessionStorage.setItem('ma_return', location.pathname + location.search); history.replaceState(null, '', '/'); } catch (e) {}
 /* ícones e memória da tela (aba e modo de visualização sobrevivem ao recarregar) */
-const P = { clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', userplus: '<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.5-3.6 3-5.5 6.5-5.5M17 14v6M14 17h6"/>', pen: '<path d="M4 20l1-4.2L16.6 4.2a2 2 0 012.8 0l.4.4a2 2 0 010 2.8L8.2 19z"/><path d="M14.5 6.3l3.2 3.2"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', star: '<path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.8 1-5.9L3.5 9.8l5.9-.8z"/>', share: '<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="6" r="2.6"/><circle cx="17.5" cy="18" r="2.6"/><path d="M8.3 10.8l7-3.6M8.3 13.2l7 3.6"/>', palette: '<path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2-.9 2-1.8 0-1.4-1.2-1.6-1.2-2.8 0-1 .8-1.6 1.9-1.6H17a3.5 3.5 0 003.5-3.6C20.5 6.7 16.8 3.5 12 3.5z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.8" r="1"/>', pin: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0113 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>', key: '<circle cx="8" cy="15" r="3.8"/><path d="M10.7 12.3L19.5 3.5M16 7l2.5 2.5M13.5 9.5l2 2"/>', desk: '<rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/>', phone: '<rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/>', copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.4"/><path d="M15.5 8.5V6.4A2.4 2.4 0 0013.1 4H6.4A2.4 2.4 0 004 6.4v6.7A2.4 2.4 0 006.4 15.5h2.1"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', eyeoff: '<path d="M3.5 3.5l17 17M10.2 5.7A9.5 9.5 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.8M6.4 7.4A16 16 0 002.5 12S6 18.5 12 18.5a9.4 9.4 0 003.7-.8"/><path d="M9.9 10A2.8 2.8 0 0014 14"/>', undo: '<path d="M4.5 9.5h9a5.5 5.5 0 010 11H9"/><path d="M8.5 5.5l-4 4 4 4"/>', check: '<path d="M4.5 12.5l5 5L19.5 7"/>', print: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/>', chat: '<path d="M20.5 11.8a7.9 7.9 0 01-11.6 7L4 20.2l1.4-4.6A7.9 7.9 0 1120.5 11.8z"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', trash: '<path d="M4.5 7h15M10 7V4.8h4V7M6.6 7l.8 12.2h9.2L17.4 7M10.2 11v5M13.8 11v5"/>', up: '<path d="M6 14l6-6 6 6"/>', down: '<path d="M6 10l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4.5h4.1A1.9 1.9 0 0120 6.4v11.2a1.9 1.9 0 01-1.9 1.9H14"/><path d="M10 8l-4 4 4 4M6 12h9.5"/>', ext: '<path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M17.5 14v3.6a1.9 1.9 0 01-1.9 1.9H6.4a1.9 1.9 0 01-1.9-1.9V8.4a1.9 1.9 0 011.9-1.9H10"/>' };
+const P = { chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', tool: '<path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-3 3-3.5-3.5a4 4 0 0 1-5-5L12 5z"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', userplus: '<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.5-3.6 3-5.5 6.5-5.5M17 14v6M14 17h6"/>', pen: '<path d="M4 20l1-4.2L16.6 4.2a2 2 0 012.8 0l.4.4a2 2 0 010 2.8L8.2 19z"/><path d="M14.5 6.3l3.2 3.2"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', star: '<path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.8 1-5.9L3.5 9.8l5.9-.8z"/>', share: '<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="6" r="2.6"/><circle cx="17.5" cy="18" r="2.6"/><path d="M8.3 10.8l7-3.6M8.3 13.2l7 3.6"/>', palette: '<path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2-.9 2-1.8 0-1.4-1.2-1.6-1.2-2.8 0-1 .8-1.6 1.9-1.6H17a3.5 3.5 0 003.5-3.6C20.5 6.7 16.8 3.5 12 3.5z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.8" r="1"/>', pin: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0113 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>', key: '<circle cx="8" cy="15" r="3.8"/><path d="M10.7 12.3L19.5 3.5M16 7l2.5 2.5M13.5 9.5l2 2"/>', desk: '<rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/>', phone: '<rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/>', copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.4"/><path d="M15.5 8.5V6.4A2.4 2.4 0 0013.1 4H6.4A2.4 2.4 0 004 6.4v6.7A2.4 2.4 0 006.4 15.5h2.1"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', eyeoff: '<path d="M3.5 3.5l17 17M10.2 5.7A9.5 9.5 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.8M6.4 7.4A16 16 0 002.5 12S6 18.5 12 18.5a9.4 9.4 0 003.7-.8"/><path d="M9.9 10A2.8 2.8 0 0014 14"/>', undo: '<path d="M4.5 9.5h9a5.5 5.5 0 010 11H9"/><path d="M8.5 5.5l-4 4 4 4"/>', check: '<path d="M4.5 12.5l5 5L19.5 7"/>', print: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/>', chat: '<path d="M20.5 11.8a7.9 7.9 0 01-11.6 7L4 20.2l1.4-4.6A7.9 7.9 0 1120.5 11.8z"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', trash: '<path d="M4.5 7h15M10 7V4.8h4V7M6.6 7l.8 12.2h9.2L17.4 7M10.2 11v5M13.8 11v5"/>', up: '<path d="M6 14l6-6 6 6"/>', down: '<path d="M6 10l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4.5h4.1A1.9 1.9 0 0120 6.4v11.2a1.9 1.9 0 01-1.9 1.9H14"/><path d="M10 8l-4 4 4 4M6 12h9.5"/>', ext: '<path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M17.5 14v3.6a1.9 1.9 0 01-1.9 1.9H6.4a1.9 1.9 0 01-1.9-1.9V8.4a1.9 1.9 0 011.9-1.9H10"/>' };
 const I = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
-const TABS = [['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['hor', 'clock', 'Horários'], ['agenda', 'cal', 'Agenda'], ['marcar', 'userplus', 'Marcar'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
+const TABS = [['fin', 'chart', 'Financeiro'], ['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['hor', 'clock', 'Horários'], ['agenda', 'cal', 'Agenda'], ['marcar', 'userplus', 'Marcar'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
 $('#tabs').innerHTML = TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === 'edit' ? 'on' : ''}">${I(t[1])}<span id="t-${t[0]}">${t[2]}</span></button>`).join('');
-/* ---------- celular: barra inferior, menu "Mais" e agenda em destaque ---------- */
-const MTB = [['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['agenda', 'cal', 'Agenda'], ['hor', 'clock', 'Horários']];
-const MORE = [['marcar', 'userplus', 'Marcar horário'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
+/* ---------- celular: barra inferior (Financeiro · Agenda · Ferramentas) ---------- */
+const MTB = [['fin', 'chart', 'Financeiro'], ['agenda', 'cal', 'Agenda'], ['tools', 'tool', 'Ferramentas']];
+const MORE = [['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['hor', 'clock', 'Horários'], ['marcar', 'userplus', 'Marcar horário'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
 $('#mtb').innerHTML = MTB.map(t => t[0] === 'agenda'
   ? `<button type="button" data-t="agenda" class="big"><span class="bigc">${I('cal')}<em id="m-ag-n"></em></span><span>Agenda</span></button>`
-  : `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')
-  + '<button type="button" id="m-more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>Mais</span></button>';
-$('#msheet').innerHTML = `<div class="msc" role="dialog" aria-label="Mais opções"><i class="mgrip"></i><div class="mgrid">${MORE.map(t => `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div class="mfoot"><a href="../index.html" target="_blank" rel="noopener">Ver site</a><button type="button" id="m-out">Sair</button></div></div>`;
-$('#m-opt').onclick = () => document.body.classList.toggle('ph-open');
-/* quando o teclado do celular sobe, a barra sobe junto (em vez de sumir) */
-if (window.visualViewport) {
-  const vv = window.visualViewport, fitKb = () => {
-    /* com zoom da tela (pinça ou toque duplo) o cálculo não vale: a barra fica onde está. Nunca sobe além de 60% da tela. */
-    const raw = vv.scale > 1.01 ? 0 : Math.round(innerHeight - vv.height - vv.offsetTop);
-    document.documentElement.style.setProperty('--kb', Math.min(Math.max(0, raw), Math.round(innerHeight * 0.6)) + 'px');
-  };
-  vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); fitKb();
-}
-$('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'm-more') return $('#msheet').classList.add('on'); tab(b.dataset.t); };
+  : `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('');
+$('#msheet').innerHTML = `<div class="msc" role="dialog" aria-label="Ferramentas"><i class="mgrip"></i><h3 class="mtitle">Ferramentas</h3><div class="mgrid">${MORE.map(t => `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div class="mfoot"><a href="../index.html" target="_blank" rel="noopener">Ver site</a><button type="button" id="m-out">Sair</button></div></div>`;
+$('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t === 'tools') return $('#msheet').classList.add('on'); tab(b.dataset.t); };
 const closeMore = () => $('#msheet').classList.remove('on');
 $('#msheet').onclick = e => {
   if (e.target.id === 'msheet') return closeMore();
@@ -262,7 +269,7 @@ auth.onAuthStateChanged(async u => {
   if (!ok) { $('#denyMail').textContent = em; return show('s-deny'); }
   me = em; $('#who').textContent = em;
   show(null); $('#app').classList.add('on'); start();
-  const t0 = mem.get('tab', 'edit'); if ($('#p-' + t0)) tab(t0);
+  const t0 = isPh() ? 'agenda' : mem.get('tab', 'edit'); if ($('#p-' + t0)) tab(t0);
 });
 
 /* ---------- carregar conteúdo e abrir o site ---------- */
@@ -502,7 +509,7 @@ function renderInsp() {
 }
 
 /* ---------- abas ---------- */
-function tab(t) { mem.set('tab', t); document.body.classList.remove('ph-open'); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.body.classList.toggle('ph-edit', t === 'edit'); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
+function tab(t) { mem.set('tab', t); document.body.classList.remove('ph-open'); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'tools' && !['fin', 'agenda'].includes(t)))); document.body.classList.toggle('ph-edit', t === 'edit'); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'fin') renderFin(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
 $('#goto').onchange = e => {
   if (!W) return; const v = e.target.value;
@@ -773,7 +780,7 @@ function watchAgenda() {
     fillDur();
     const n = AG.groups(BK.filter(b => b.status === 'pendente')).length;
     $('#t-agenda').textContent = n ? 'Agenda (' + n + ')' : 'Agenda';
-    drawAgenda(); drawMarcar(); drawMobAgenda();
+    drawAgenda(); drawMarcar(); drawMobAgenda(); drawFinBody();
   }, e => { agErr = /permission/i.test(e.message) ? 'Sem permissão para ler os agendamentos. Publique o arquivo firestore.rules novo em Firebase → Firestore Database → Regras (botão Publicar) e recarregue esta página.' : e.message; drawAgenda(); });
 }
 function renderAgenda() {
@@ -879,6 +886,92 @@ function drawMobList() {
     + sec('Aguardando', '', of('pendente').sort(byTime))
     + sec('Compareceram', 'att', of('compareceu').sort((a, b) => byTime(b, a)))
     + sec('Cancelados', 'no', of('cancelado').sort((a, b) => byTime(b, a)));
+}
+/* ---------- financeiro: lançamentos, análise e clientes ---------- */
+let finSub = 'lanc', finM = null, finEdit = null, finTipo = 'saida';
+const money = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const parseMoney = s => { const m = String(s || '').replace(/\s/g, '').match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/); return m ? parseFloat(m[1].replace(/\./g, '') + '.' + (m[2] || '0')) || 0 : 0; };
+function finStore() { if (!state.fin) state.fin = {}; state.fin.lanc = state.fin.lanc || []; state.fin.ov = state.fin.ov || {}; state.fin.del = state.fin.del || {}; return state.fin; }
+/* entradas automáticas = atendimentos com status "compareceu" (podem ser ajustadas ou excluídas) + lançamentos manuais */
+function finAll() {
+  const F = finStore(), out = [];
+  groupsOf(BK).forEach(({ b }) => {
+    if (b.status !== 'compareceu') return;
+    const id = 'b' + b.id; if (F.del[id]) return;
+    const o = F.ov[id] || {};
+    out.push({ id, auto: true, tipo: 'entrada', valor: o.valor !== undefined ? o.valor : parseMoney(b.price), desc: o.desc || ((b.nome + ' ' + b.sobrenome).trim() + ' · ' + b.items.map(i => i.name).join(', ')), data: o.data || b.date });
+  });
+  F.lanc.forEach(l => out.push(Object.assign({}, l)));
+  return out.sort((a, b) => (a.data < b.data ? 1 : -1));
+}
+function finMonthKey() { if (!finM) { const t = new Date(); finM = { y: t.getFullYear(), m: t.getMonth() }; } return finM; }
+function finInMonth(list) { const k = finMonthKey(), p = k.y + '-' + pad2(k.m + 1); return list.filter(x => (x.data || '').slice(0, 7) === p); }
+function finHead() { const k = finMonthKey(); return `<div class="mcal-h"><button type="button" data-fm="-1" aria-label="Mês anterior">‹</button><b>${cap(MN[k.m])} ${k.y}</b><button type="button" data-fm="1" aria-label="Próximo mês">›</button></div>`; }
+function renderFin() {
+  const p = $('#p-fin'); if (!p) return;
+  p.innerHTML = `<div class="msub" style="grid-template-columns:repeat(3,1fr)">${[['lanc', 'Lançamentos'], ['ana', 'Análise'], ['cli', 'Clientes']].map(s => `<button type="button" data-fs="${s[0]}" class="${finSub === s[0] ? 'on' : ''}">${s[1]}</button>`).join('')}</div>${finHead()}<div id="fin-body"></div>`;
+  p.onclick = e => {
+    const s = e.target.closest('[data-fs]'); if (s) { finSub = s.dataset.fs; finEdit = null; return renderFin(); }
+    const nv = e.target.closest('[data-fm]'); if (nv) { const k = finMonthKey(), n = new Date(k.y, k.m + (+nv.dataset.fm), 1); finM = { y: n.getFullYear(), m: n.getMonth() }; return renderFin(); }
+    const ed = e.target.closest('[data-fe]'); if (ed) { const x = finAll().find(l => l.id === ed.dataset.fe); finTipo = x ? x.tipo : 'saida'; finEdit = ed.dataset.fe; return renderFin(); }
+    const dl = e.target.closest('[data-fd]'); if (dl) return finDel(dl.dataset.fd);
+    if (e.target.closest('[data-fnew]')) { finTipo = 'saida'; finEdit = 'new'; return renderFin(); }
+    if (e.target.closest('[data-fcancel]')) { finEdit = null; return renderFin(); }
+    if (e.target.closest('[data-fsave]')) return finSave();
+    const ft = e.target.closest('[data-ft]'); if (ft) { finTipo = ft.dataset.ft; p.querySelectorAll('[data-ft]').forEach(b => b.classList.toggle('on', b.dataset.ft === finTipo)); return; }
+    agClick(e);
+  };
+  drawFinBody(true);
+}
+function drawFinBody(force) {
+  const box = $('#fin-body'); if (!box) return;
+  if (finEdit && finSub === 'lanc' && !force) return;            /* não atualiza enquanto um lançamento está sendo digitado */
+  const L = finInMonth(finAll());
+  if (finSub === 'lanc') box.innerHTML = finLanc(L);
+  else if (finSub === 'ana') box.innerHTML = finAna(L);
+  else box.innerHTML = finCli();
+}
+function finLanc(L) {
+  const ent = L.filter(x => x.tipo === 'entrada').reduce((s, x) => s + x.valor, 0), sai = L.filter(x => x.tipo === 'saida').reduce((s, x) => s + x.valor, 0);
+  const sum = `<div class="fin-sum"><div><span>Entradas</span><b class="pos">${money(ent)}</b></div><div><span>Saídas</span><b class="neg">${money(sai)}</b></div><div><span>Saldo</span><b class="${ent - sai >= 0 ? 'pos' : 'neg'}">${money(ent - sai)}</b></div></div>`;
+  const form = finEdit ? finForm(finEdit === 'new' ? null : finAll().find(x => x.id === finEdit)) : `<button type="button" class="pri mbig" data-fnew="1">${I('plus')}Novo lançamento manual</button>`;
+  const list = L.length ? L.map(x => `<div class="fcard"><div class="mch"><b class="${x.tipo === 'entrada' ? 'pos' : 'neg'}">${x.tipo === 'entrada' ? '+ ' : '− '}${money(x.valor)}</b><span class="stt ${x.tipo === 'entrada' ? 'ok' : 'no'}">${x.tipo === 'entrada' ? 'Entrada' : 'Saída'}${x.auto ? ' · automática' : ''}</span></div><div class="mcs">${esc(x.desc)}</div><div class="hint">${esc(fmtD(x.data))}</div><div class="row wrap" style="margin-top:8px"><button data-fe="${esc(x.id)}">${I('pen')}Editar</button><button class="dng" data-fd="${esc(x.id)}">${I('trash')}Excluir</button></div></div>`).join('') : '<p class="hint">Nenhum lançamento neste mês.</p>';
+  return sum + form + list;
+}
+function finForm(x) {
+  const v = x ? String(x.valor).replace('.', ',') : '', d = x ? x.desc : '', dt = x ? x.data : todayKey();
+  const tipos = x && x.auto ? '<p class="hint">Entrada automática do atendimento. Você pode ajustar o valor, a descrição e a data.</p>' : `<label>Tipo</label><div class="msub" style="margin-top:0"><button type="button" data-ft="entrada" class="${finTipo === 'entrada' ? 'on' : ''}">Entrada</button><button type="button" data-ft="saida" class="${finTipo === 'saida' ? 'on' : ''}">Saída</button></div>`;
+  return `<div class="fcard fform">${tipos}<label>Valor</label><input id="f-val" inputmode="decimal" placeholder="Ex.: 120,00" value="${esc(v)}"><label>Descrição</label><input id="f-desc" placeholder="Ex.: Aluguel, produtos, Ana Lima" value="${esc(d)}"><label>Data</label><input id="f-dt" type="date" value="${esc(dt)}"><div class="row" style="margin-top:10px"><button class="pri" data-fsave="1">${I('check')}Salvar</button><button data-fcancel="1">Cancelar</button></div><input type="hidden" id="f-id" value="${x ? esc(x.id) : ''}"></div>`;
+}
+function finSave() {
+  const F = finStore(), id = $('#f-id').value, val = parseMoney($('#f-val').value), desc = $('#f-desc').value.trim(), data = $('#f-dt').value || todayKey();
+  if (!val) { stat('Informe um valor.', 1); return; }
+  if (id.startsWith('b')) F.ov[id] = { valor: val, desc, data };
+  else if (id) { const it = F.lanc.find(l => l.id === id); if (it) Object.assign(it, { tipo: finTipo, valor: val, desc, data }); }
+  else F.lanc.push({ id: 'l' + Date.now().toString(36), tipo: finTipo, valor: val, desc, data });
+  finEdit = null; save(); renderFin();
+}
+function finDel(id) {
+  if (!window.confirm('Excluir este lançamento?')) return;
+  const F = finStore();
+  if (id.startsWith('b')) F.del[id] = true; else F.lanc = F.lanc.filter(l => l.id !== id);
+  finEdit = null; save(); renderFin();
+}
+function finAna(L) {
+  const ent = L.filter(x => x.tipo === 'entrada'), sai = L.filter(x => x.tipo === 'saida');
+  const E = ent.reduce((s, x) => s + x.valor, 0), S = sai.reduce((s, x) => s + x.valor, 0), mx = Math.max(E, S, 1);
+  const top = arr => arr.slice().sort((a, b) => b.valor - a.valor).slice(0, 5);
+  const row = x => `<div class="fcard"><div class="mch"><b>${esc(x.desc || 'Sem descrição')}</b><b>${money(x.valor)}</b></div><div class="hint">${esc(fmtD(x.data))}</div></div>`;
+  return `<div class="mh">Entradas<span>${money(E)}</span></div><div class="bar2"><i style="width:${E / mx * 100}%;background:#2e6b43"></i></div>
+    <div class="mh">Saídas<span>${money(S)}</span></div><div class="bar2"><i style="width:${S / mx * 100}%;background:#a3392b"></i></div>
+    <div class="mh">Maiores saídas</div>${top(sai).map(row).join('') || '<p class="hint">Nenhuma saída neste mês.</p>'}
+    <div class="mh">Maiores entradas</div>${top(ent).map(row).join('') || '<p class="hint">Nenhuma entrada neste mês.</p>'}`;
+}
+function finCli() {
+  const k = finMonthKey(), p = k.y + '-' + pad2(k.m + 1);
+  const all = groupsOf(BK).filter(x => (x.b.date || '').slice(0, 7) === p).sort(byTime);
+  const sec = (title, cls, st) => { const L = all.filter(x => x.b.status === st); return `<div class="mh ${cls}">${title}<span>${L.length}</span></div>` + (L.map(x => mCard(x.b)).join('') || '<p class="hint" style="margin:0 0 6px">Nenhum.</p>'); };
+  return sec('Confirmados', 'ok', 'confirmado') + sec('Aguardando', '', 'pendente') + sec('Compareceram', 'att', 'compareceu') + sec('Cancelados', 'no', 'cancelado');
 }
 async function setBooking(list, status) {
   const act = list.filter(b => status === 'compareceu' ? b.status === 'confirmado' : b.status !== 'cancelado');
