@@ -124,6 +124,8 @@
     S.seen = v || (Date.now() - 7 * 864e5); /* primeira vez: só conta a última semana */
   }
   function saveSeen(t) { S.seen = t; try { localStorage.setItem(seenKey(), String(t)); } catch (e) {} }
+  var latestAt = function () { return S.events.reduce(function (m, e) { return Math.max(m, +e.at || 0); }, 0); };
+  function markSeen() { var l = latestAt(); if (l > S.seen) { saveSeen(l); paintBadge(false); } }
 
   var maxTs = function (g, k) { return g.reduce(function (m, b) { return Math.max(m, +b[k] || 0); }, 0); };
   var shortWhat = function (b) { return b.items.length > 1 ? b.items.length + ' serviços' : b.items[0].name; };
@@ -234,11 +236,11 @@
     S.open = true; S.seenOpen = S.seen; place();
     panel.classList.add('on'); bell.setAttribute('aria-expanded', 'true');
     draw();
-    if (S.tab === 'n') { var l = S.events.length ? S.events[0].at : 0; if (l > S.seen) { saveSeen(l); paintBadge(false); } }
+    markSeen();
   }
   function closeP() { S.open = false; panel.classList.remove('on'); bell.setAttribute('aria-expanded', 'false'); }
   bell.onclick = function (e) { e.stopPropagation(); S.open ? closeP() : openP(); };
-  document.addEventListener('click', function (e) { if (!e.target.isConnected) return; /* o clique redesenhou a lista: não é um clique fora */ if (S.open && !panel.contains(e.target) && !wrap.contains(e.target)) closeP(); });
+  document.addEventListener('pointerdown', function (e) { if (S.open && !panel.contains(e.target) && !wrap.contains(e.target)) closeP(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) { closeP(); bell.focus(); } });
   window.addEventListener('resize', function () { if (S.open) place(); });
   window.addEventListener('scroll', function () { if (S.open) place(); }, { passive: true });
@@ -246,7 +248,7 @@
   tabs.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-t]'); if (!b) return;
     S.tab = b.dataset.t; body.scrollTop = 0; draw();
-    if (S.tab === 'n') { var l = S.events.length ? S.events[0].at : 0; if (l > S.seen) { saveSeen(l); paintBadge(false); } }
+    if (S.tab === 'n') markSeen();
   });
 
   var findGroup = function (id) {
@@ -291,7 +293,7 @@
       var fresh = !was && top && top.at > prev && top.at > S.seen;
       paintBadge(!!fresh);
       if (fresh && !(top.k === 'ok' && !S.admin)) toast(top.title + (S.admin && top.k === 'novo' ? ': ' + top.text.split(' · ')[0] : ''));
-      if (S.open) { if (S.tab === 'n' && top && top.at > S.seen) saveSeen(top.at); draw(); }
+      if (S.open) { if (S.tab === 'n') markSeen(); draw(); }
     }, function (err) {
       /* administradora sem permissão para ler tudo: cai para as reservas da própria conta */
       if (all) { stop(); S.admin = false; listen(false); }
