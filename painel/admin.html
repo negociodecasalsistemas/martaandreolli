@@ -121,7 +121,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* celular (até 900px): painel em tela cheia, barra inferior e agenda em destaque */
 @media(max-width:900px){
   body{height:100dvh}
-  #app{height:100dvh;grid-template-rows:52px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+  #app{height:100dvh;grid-template-rows:var(--bar-h,0px) minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+  .bar{height:var(--bar-h,0px);border-bottom-width:var(--bar-b,0px);overflow:hidden}
+  body.ph-edit{--bar-h:52px;--bar-b:1px}
+  body.ph-tool .pane{padding-top:58px}
   .bar{min-width:0;overflow:hidden}
   #stat{flex:1 1 0;width:0;min-width:0}
   .main,aside{width:100%}
@@ -147,7 +150,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .mtb button:not(.big).on{background:rgba(184,133,85,.14);color:var(--b)}
   .mtb button:not(.big).on .ic{stroke:var(--b)}
   .mtb button:not(.big).on span{font-weight:700}
-  #m-back{display:none;border:0;background:#f1ebe3;color:var(--b);border-radius:999px;padding:7px 12px;font-weight:600;white-space:nowrap}
+  #m-back{display:none;position:fixed;top:10px;left:12px;z-index:35;border:0;background:#fff;box-shadow:0 6px 18px -8px rgba(22,18,15,.35);color:var(--b);border-radius:999px;padding:9px 14px;font-weight:600;white-space:nowrap}
   body.ph-tool #m-back{display:inline-flex}
   .sw{position:relative;display:inline-block;width:46px;height:26px;flex:none}
   .sw input{opacity:0;width:0;height:0}
@@ -209,7 +212,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 
 <div id="app">
-  <div class="bar"><button type="button" id="m-back" aria-label="Voltar">‹ Voltar</button>
+  <div class="bar">
     <strong>Painel</strong>
     <select id="goto" title="Página do site que você está editando"><optgroup label="Página inicial"><option value="#topo">Topo</option><option value="#servicos">Serviços</option><option value="#portfolio">Portfólio</option><option value="#sobre">Sobre</option><option value="#equipe">Equipe</option><option value="#depoimentos">Clientes</option><option value="#local">Onde estamos</option></optgroup><optgroup label="Outras páginas"><option value="#agendar">Tela de agendamento</option></optgroup></select>
     <div class="seg pdesk" id="vw" role="group" aria-label="Visualização"><i></i><button type="button" data-m="0" class="on" aria-pressed="true" title="Computador"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/></svg><span>Computador</span></button><button type="button" data-m="1" aria-pressed="false" title="Celular"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/></svg><span>Celular</span></button></div>
@@ -239,6 +242,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </div>
 </div>
 
+<button type="button" id="m-back" aria-label="Voltar">‹ Voltar</button>
 <nav class="mtb" id="mtb" aria-label="Ferramentas do painel"></nav>
 <div class="msheet" id="msheet"></div>
 
@@ -530,7 +534,7 @@ function renderInsp() {
 
 /* ---------- abas ---------- */
 let lastMain = 'agenda';
-function tab(t) { mem.set('tab', t); if (['fin', 'agenda'].includes(t)) lastMain = t; document.body.classList.toggle('ph-tool', !['fin', 'agenda'].includes(t)); document.body.classList.remove('ph-open'); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'tools' && !['fin', 'agenda'].includes(t)))); document.body.classList.toggle('ph-edit', t === 'edit'); $$('#msheet [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'fin') renderFin(); if (t === 'pay') renderPay(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
+function tab(t) { mem.set('tab', t); if (['fin', 'agenda'].includes(t)) lastMain = t; document.body.classList.toggle('ph-tool', !['fin', 'agenda', 'edit'].includes(t)); document.body.classList.remove('ph-open'); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'tools' && !['fin', 'agenda'].includes(t)))); document.body.classList.toggle('ph-edit', t === 'edit'); $$('#msheet [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'fin') renderFin(); if (t === 'pay') renderPay(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
 $('#goto').onchange = e => {
   if (!W) return; const v = e.target.value;
@@ -829,7 +833,7 @@ function drawAgenda() {
     return `<div class="card" data-b="${esc(b.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(fmtD(b.date))} · ${esc(b.t)}</b><span class="stt ${st[0]}">${st[1]}</span></div>
       <div style="margin-top:4px">${esc(b.nome + ' ' + b.sobrenome)}${b.items.length > 1 ? ' · ' + b.items.length + ' serviços' : ''}</div><div style="margin-top:4px">${what}</div>
       <div class="hint">${esc(b.wa ? 'WhatsApp ' : 'Telefone ')}${esc(b.tel)} · ${b.manual ? 'marcado por você' : esc(b.email)}</div>
-      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status !== 'cancelado' && b.status !== 'compareceu' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}</div></div>`;
+      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status !== 'cancelado' && b.status !== 'compareceu' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}<button class="dng" data-a="del">${I('trash')}Excluir</button></div></div>`;
   }).join('') || '<p class="hint">Nenhum agendamento aqui.</p>';
 }
 /* ---------- celular: Agenda com Calendário e Agendamentos ---------- */
