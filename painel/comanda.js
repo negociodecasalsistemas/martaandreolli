@@ -157,7 +157,7 @@
   /* desenha a comanda numa imagem (base do PDF e da versão em imagem) */
   var renderCanvas = async function (b, o, prog) {
     prog = prog || function () {};
-    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'h2c'); prog(1, 'Preparando o gerador');
+    prog(1, 'Preparando o gerador');
     var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';
     document.body.appendChild(f);
@@ -166,7 +166,19 @@
       await new Promise(function (r) { setTimeout(r, 400); });
       if (d.fonts && d.fonts.ready) await Promise.race([d.fonts.ready, new Promise(function (r) { setTimeout(r, 1800); })]);
       prog(2, 'Montando a comanda');
-      var canvas = await window.html2canvas(d.querySelector('.sheet'), { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 794 });
+      var sheet = d.querySelector('.sheet'), canvas = null;
+      /* motor principal: desenha a comanda como o navegador mostra (fontes, bordas e espaçamentos) */
+      try {
+        await loadLib('https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js', 'h2i');
+        if (window.htmlToImage && window.htmlToImage.toCanvas) {
+          canvas = await window.htmlToImage.toCanvas(sheet, { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true, width: sheet.offsetWidth, height: sheet.offsetHeight });
+        }
+      } catch (err) { canvas = null; }
+      /* reserva caso o motor principal não carregue */
+      if (!canvas) {
+        await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'h2c');
+        canvas = await window.html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 794 });
+      }
       prog(3, 'Desenhando a página');
       return canvas;
     } finally { if (f.parentNode) f.parentNode.removeChild(f); }
