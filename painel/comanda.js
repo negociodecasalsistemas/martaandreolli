@@ -47,7 +47,7 @@
     var many = !!(b.items && b.items.length > 1);
     /* carimbo no canto superior direito conforme a situação do agendamento */
     var S = b.status, st = [], WARN = '#b0842a', OKC = '#2e6b43', NOC = '#a3392b', DONE = '#8f5f3a';
-    if (S === 'cancelado') st.push(['Cancelado', b.cancelReason === 'falta' ? 'Falta de comparecimento' : '', NOC]);
+    if (S === 'cancelado') st.push(['Cancelado', b.cancelReason === 'falta' ? 'Não compareceu ao local' : '', NOC]);
     else {
       st.push(S === 'pendente' ? ['Aguardando Pagamento', 'Sinal de 30%', WARN] : ['Pago', 'Sinal de 30%', OKC]);
       if (S === 'compareceu') st.push(['Serviço realizado', 'Obrigado pela preferência!', DONE]);
@@ -116,7 +116,7 @@
       + '<div class="orn"><i></i><b></b><i></i></div>'
       + (ok && !many ? '<div class="seal"><svg viewBox="0 0 16 16" width="7mm" height="7mm" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg></div>' : '')
       + '<h1>' + (S === 'cancelado' ? 'Agendamento cancelado' : ok ? 'Agendamento confirmado' : 'Agendamento reservado') + '</h1>'
-      + '<p class="hi">' + (S === 'cancelado' ? (b.cancelReason === 'falta' ? 'Olá, ' + e(b.nome) + '. Este agendamento foi cancelado por falta de comparecimento.' : 'Olá, ' + e(b.nome) + '. Este agendamento foi cancelado.') : ok ? 'Tudo certo, ' + e(b.nome) + '! Seu horário está garantido. Apresente esta comanda ao chegar.' : 'Olá, ' + e(b.nome) + '. Seu horário está reservado e aguarda a confirmação do studio.') + '</p>'
+      + '<p class="hi">' + (S === 'cancelado' ? (b.cancelReason === 'falta' ? 'Olá, ' + e(b.nome) + '. Este agendamento foi cancelado por não comparecimento ao local.' : 'Olá, ' + e(b.nome) + '. Este agendamento foi cancelado.') : ok ? 'Tudo certo, ' + e(b.nome) + '! Seu horário está garantido. Apresente esta comanda ao chegar.' : 'Olá, ' + e(b.nome) + '. Seu horário está reservado e aguarda a confirmação do studio.') + '</p>'
       + '<div class="when"><div class="d"><small>' + e(MONN[dt.getMonth()].slice(0, 3)) + '</small><b>' + ('0' + dt.getDate()).slice(-2) + '</b><em>' + e(DAYN[dt.getDay()]) + '</em></div>'
       + '<div><small>' + (many ? 'Início' : 'Horário') + '</small><b>' + e(b.t) + '</b><em>' + e(many ? b.items.length + ' serviços' : b.svcName || '') + '</em></div></div>'
       + '<table>' + rows + '</table>'
