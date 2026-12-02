@@ -1236,7 +1236,7 @@ function renderMine(){
       var what = b.items.length>1 ? b.items.map(function(x){ return esc(x.t+' · '+x.name); }).join('<br>')+'<br>Total: '+esc(b.price) : esc(b.items[0].name+(b.price?' · '+b.price:''));
       return '<div class="mrow"><span><b>'+dayLabel(fromKey(b.date))+' · '+b.t+'</b><br><small>'+what+'</small> <i class="stt'+(ok?' ok':'')+'">'+(att?'Compareceu':ok?'Confirmado':'Aguardando')+'</i></span>'
         +'<span class="macts">'+((ok||b.status==='cancelado')?'<button type="button" data-print="'+b.id+'">Imprimir</button>':'<a class="wal" target="_blank" rel="noopener" href="'+waLink(b)+'">Confirmar por WhatsApp</a>')
-        +(open?'<button type="button" data-cancel="'+b.id+'">Cancelar</button>':'')+'</span></div>';
+        +(b.status==='pendente'?'<button type="button" data-cancel="'+b.id+'">Cancelar</button>':'')+'</span></div>';
     }).join('');
   }
   function renderBook(){
