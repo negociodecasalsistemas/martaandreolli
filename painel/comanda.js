@@ -154,10 +154,10 @@
       document.head.appendChild(sc);
     }));
   };
-  var makePdf = async function (b, o, prog) {
+  /* desenha a comanda numa imagem (base do PDF e da versão em imagem) */
+  var renderCanvas = async function (b, o, prog) {
     prog = prog || function () {};
     await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'h2c'); prog(1, 'Preparando o gerador');
-    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf'); prog(2, 'Carregando o PDF');
     var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';
     document.body.appendChild(f);
@@ -165,18 +165,28 @@
       var d = f.contentWindow.document; d.open(); d.write(window.comandaHTML(b, o)); d.close();
       await new Promise(function (r) { setTimeout(r, 400); });
       if (d.fonts && d.fonts.ready) await Promise.race([d.fonts.ready, new Promise(function (r) { setTimeout(r, 1800); })]);
-      prog(3, 'Montando a comanda');
+      prog(2, 'Montando a comanda');
       var canvas = await window.html2canvas(d.body, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 794 });
-      prog(4, 'Desenhando a página');
-      var W2 = canvas.width / 2, H2 = canvas.height / 2;
-      var pdf = new window.jspdf.jsPDF({ unit: 'px', format: [W2, H2], orientation: 'portrait' });
-      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, W2, H2); prog(5, 'Finalizando o arquivo');
-      var nome = String(b.nome || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      return new File([pdf.output('blob')], 'comanda-' + nome + '-' + (b.date || '') + '.pdf', { type: 'application/pdf' });
+      prog(3, 'Desenhando a página');
+      return canvas;
     } finally { if (f.parentNode) f.parentNode.removeChild(f); }
   };
-  var sharePdf = async function (b, o, prog) {
-    var file = await makePdf(b, o, prog); prog && prog(6, 'PDF pronto');
+  var fileBase = function (b) { return String(b.nome || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + (b.date || ''); };
+  var makePdf = async function (b, o, prog) {
+    var canvas = await renderCanvas(b, o, prog);
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf'); (prog || function () {})(4, 'Criando o PDF');
+    var W2 = canvas.width / 2, H2 = canvas.height / 2;
+    var pdf = new window.jspdf.jsPDF({ unit: 'px', format: [W2, H2], orientation: 'portrait' });
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, W2, H2); (prog || function () {})(5, 'Finalizando o arquivo');
+    return new File([pdf.output('blob')], 'comanda-' + fileBase(b) + '.pdf', { type: 'application/pdf' });
+  };
+  var makeImage = async function (b, o, prog) {
+    var canvas = await renderCanvas(b, o, prog); (prog || function () {})(4, 'Criando a imagem');
+    var blob = await new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
+    return new File([blob], 'comanda-' + fileBase(b) + '.png', { type: 'image/png' });
+  };
+  /* entrega o arquivo: menu de compartilhar do aparelho, ou download se não houver */
+  var shareFile = async function (file) {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: 'Comanda' }); return;
     }
@@ -184,6 +194,8 @@
     a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   };
+  var sharePdf = async function (b, o, prog) { var f = await makePdf(b, o, prog); (prog || function () {})(6, 'Pronto'); await shareFile(f); };
+  var shareImage = async function (b, o, prog) { var f = await makeImage(b, o, prog); (prog || function () {})(5, 'Pronto'); await shareFile(f); };
 
   /* ao clicar em Imprimir, a pessoa escolhe entre imprimir ou compartilhar em PDF */
   var BTN = 'padding:14px;border-radius:14px;border:1px solid #e6ddd2;background:#faf6f0;font:600 15px system-ui,sans-serif;color:#16120f;cursor:pointer';
@@ -197,6 +209,7 @@
       + '<p style="margin:0 0 16px;font:400 14px system-ui,sans-serif;color:#6b625a">Como você quer usar a comanda?</p>'
       + '<div style="display:grid;gap:10px">'
       + '<button type="button" data-c="pdf" style="' + BTN_MAIN + '">Compartilhar em PDF</button>'
+      + '<button type="button" data-c="img" style="' + BTN_MAIN + '">Compartilhar como imagem</button>'
       + '<button type="button" data-c="print" style="' + BTN + '">Imprimir</button>'
       + '<button type="button" data-c="x" style="' + BTN + '">Cancelar</button>'
       + '</div><p data-msg style="font:400 13px system-ui,sans-serif;color:#6b625a;margin:12px 0 0"></p></div>';
@@ -209,13 +222,15 @@
       if (c === 'x') return close();
       if (c === 'print') { close(); printNow(b, o); return; }
       var box = wrap.firstChild, steps = 6, t0 = Date.now();
-      box.innerHTML = '<h3 style="margin:0 0 6px;font:700 18px system-ui,sans-serif;color:#16120f">Gerando PDF</h3>'
+      box.innerHTML = '<h3 style="margin:0 0 6px;font:700 18px system-ui,sans-serif;color:#16120f">Gerando ' + (c === 'img' ? 'imagem' : 'PDF') + '</h3>'
         + '<p style="margin:0 0 14px;font:400 14px system-ui,sans-serif;color:#6b625a">Aguarde um instante, estamos preparando a comanda.</p>'
         + '<div style="height:10px;border-radius:999px;background:#f1ebe3;overflow:hidden"><i data-bar style="display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#b88555,#8f5f3a);transition:width .35s ease"></i></div>'
         + '<p data-step style="margin:10px 0 0;font:400 13px system-ui,sans-serif;color:#6b625a">Iniciando…</p>';
       var bar = box.querySelector('[data-bar]'), lab = box.querySelector('[data-step]');
       var prog = function (n, text) { bar.style.width = Math.round(n / steps * 100) + '%'; lab.textContent = text + ' (' + n + ' de ' + steps + ')'; };
-      try { await sharePdf(b, o, prog); close(); }
+      var kind = c === 'img' ? 'imagem' : 'PDF';
+      lab.textContent = 'Iniciando…';
+      try { if (c === 'img') await shareImage(b, o, prog); else await sharePdf(b, o, prog); close(); }
       catch (err) {
         if (err && err.name === 'AbortError') return close();
         box.innerHTML = '<h3 style="margin:0 0 6px;font:700 18px system-ui,sans-serif;color:#16120f">Não foi possível gerar o PDF</h3>'
