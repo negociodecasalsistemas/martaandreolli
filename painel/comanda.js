@@ -45,6 +45,16 @@
     var code = String(b.id || '').slice(-6).toUpperCase();
     var contato = (b.wa ? 'WhatsApp ' : 'Telefone ') + (b.tel || '');
     var many = !!(b.items && b.items.length > 1);
+    /* carimbo no canto superior direito conforme a situação do agendamento */
+    var S = b.status, st = [], WARN = '#b0842a', OKC = '#2e6b43', NOC = '#a3392b', DONE = '#8f5f3a';
+    if (S === 'cancelado') st.push(['Cancelado', '', NOC]);
+    else {
+      st.push(S === 'pendente' ? ['Aguardando Pagamento', 'Sinal de 30%', WARN] : ['Pago', 'Sinal de 30%', OKC]);
+      if (S === 'compareceu') st.push(['Serviço realizado', 'Obrigado pela preferência!', DONE]);
+    }
+    var stamps = '<div class="stamps">' + st.map(function (x) { return '<div class="st" style="color:' + x[2] + ';border-color:' + x[2] + '">' + e(x[0]) + (x[1] ? '<small>' + e(x[1]) + '</small>' : '') + '</div>'; }).join('') + '</div>';
+    /* linha de sinal abaixo da confirmação: sem API, o sinal de 30% é obrigatório; com API, mostra que foi pago */
+    var dep = o.payOn ? (ok ? '<div class="dep">Pagamento de 30% efetuado</div>' : '') : (S === 'cancelado' ? '' : '<div class="dep">Confirmação apenas mediante ao pagamento de 30% do valor total</div>');
     var qr = ''; /* QR Code só para agendamento confirmado: é ele que prova que a comanda é verdadeira */
     try { if (ok && b.id && window.QR) qr = QR.svg(o.vurl || verifyUrl(b.id)); } catch (x) { qr = ''; }
     var rows = [['Cliente', (b.nome || '') + ' ' + (b.sobrenome || '')]].concat(
@@ -93,10 +103,14 @@
       + '.ver .vt b{display:block;margin-bottom:.8mm;font-size:2.7mm;letter-spacing:.2em;text-transform:uppercase;color:#a0704a}'
       + '.ver .vt em{display:block;margin-top:1mm;font-style:normal;font-weight:700;letter-spacing:.16em;color:#16120f}'
       + '.thanks{margin-top:3mm;font:italic 500 5mm/1 "Cormorant Garamond",Georgia,serif;color:#8f5f3a}'
+      + '.stamps{position:absolute;top:10mm;right:10mm;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:2mm;transform:rotate(-5deg);pointer-events:none}'
+      + '.st{border:.5mm solid;border-radius:2mm;padding:1.4mm 2.6mm;font:700 2.9mm/1.15 Manrope,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;background:rgba(255,255,255,.88);white-space:nowrap}'
+      + '.st small{display:block;font:500 2.2mm/1.2 Manrope,system-ui,sans-serif;letter-spacing:.02em;text-transform:none;margin-top:.8mm;color:#776d63}'
+      + '.dep{margin-top:2.6mm;font-size:2.7mm;font-weight:700;color:#8f5f3a}'
       + '.in>*{flex-shrink:0}.in>.orn{margin:3.5mm 0}.in>.when{margin:4mm 0 2mm}th,td{line-height:1.3}.in>.foot{padding-top:3mm}'
       + (many || qr ? 'td{font-size:3mm;padding:1.7mm 0}th{padding:1.9mm 0}td.val{font-size:5mm}.orn{margin:3mm 0}h1{font-size:8.5mm;margin-top:1mm}.when{margin:3mm 0 1mm}.when>div{padding:2.5mm 8mm}.when b{font-size:11mm}.note{font-size:2.6mm}' : '')
       + (many && b.items.length > 4 ? 'td{font-size:2.8mm;padding:1.1mm 0}th{padding:1.2mm 0}td.val{font-size:4.4mm}.in{padding-top:8mm}.mono{width:12mm;height:12mm;font-size:6.5mm}.orn{margin:2mm 0}.when{margin:2mm 0 0}.when>div{padding:1.6mm 7mm}.when b{font-size:9mm}.ver .qr{width:24mm;height:24mm;padding:1.8mm}.addr{margin-top:2.5mm}.thanks{margin-top:2mm}' : '')
-      + '</style></head><body><div class="sheet"><div class="frame"></div><div class="in">'
+      + '</style></head><body><div class="sheet"><div class="frame"></div>' + stamps + '<div class="in">'
       + '<div class="mono">M</div><div class="brand">Marta Andreolli</div><div class="tag">Studio de beleza</div>'
       + '<div class="orn"><i></i><b></b><i></i></div>'
       + (ok && !many ? '<div class="seal"><svg viewBox="0 0 16 16" width="7mm" height="7mm" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg></div>' : '')
@@ -107,7 +121,7 @@
       + '<table>' + rows + '</table>'
       + '<div class="foot"><p class="note">Chegue com alguns minutos de antecedência. Se houver qualquer imprevisto, avise com antecedência pelo WhatsApp para podermos reorganizar a agenda.</p>'
       + '<div class="addr">' + e(parts[0]) + (parts.length > 1 ? '<span>' + e(parts.slice(1).join(' · ')) + '</span>' : '') + '<span>' + e(tel) + '</span></div>'
-      + '<div class="thanks">Obrigada pela confiança</div>'
+      + dep + '<div class="thanks">Obrigada pela confiança</div>'
       + (qr ? '<div class="ver"><div class="qr">' + qr + '</div><div class="vt"><b>Verificação</b>Apresente este código ao chegar. O studio lê o QR Code para confirmar que este agendamento existe e registrar a sua presença.<em>Comanda nº ' + e(code) + '</em></div></div>'
         : code ? '<div class="code">Comanda nº ' + e(code) + '</div>' : '')
       + '</div></div></div></body></html>';
