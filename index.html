@@ -1326,6 +1326,17 @@ function onAct(e){
   }
   $('#mineList').addEventListener('click',onAct); $('#bkDoneAct').addEventListener('click',onAct);
 
+  /* aviso antes de enviar a comanda (sem API de pagamento): horário mediante sinal de 30% */
+  function depositNotice(ok){
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(22,18,15,.5);display:flex;align-items:center;justify-content:center;padding:20px';
+    wrap.innerHTML = '<div style="background:#fff;border-radius:20px;padding:24px;max-width:360px;width:100%;box-shadow:0 30px 60px -30px rgba(0,0,0,.5);text-align:left">'
+      + '<h3 style="margin:0 0 8px;font:600 20px/1.2 Georgia,serif;color:#16120f">Agendamento com sinal</h3>'
+      + '<p style="margin:0 0 18px;font:400 15px/1.5 system-ui,sans-serif;color:#6b625a">Este horário fica reservado mediante o pagamento de <b style="color:#16120f">30% do valor total</b>. A confirmação vale depois que o sinal for recebido pelo studio.</p>'
+      + '<button type="button" id="depOk" class="btn solid" style="width:100%">Entendido</button></div>';
+    document.body.appendChild(wrap);
+    wrap.querySelector('#depOk').onclick = function(){ wrap.remove(); ok(); };
+  }
   /* reserva de verdade: grava o agendamento (pendente) e bloqueia o horário para todas as clientes */
   $('#bkGo').onclick = function(){
     var err = $('#bkErr'), p = profileOf(), btn = $('#bkGo');
@@ -1335,15 +1346,13 @@ function onAct(e){
     if(!B.day) return err.textContent = 'Escolha o dia no calendário.';
     if(!B.time) return err.textContent = 'Escolha o horário de início.';
     if(!db || !B.user.uid) return err.textContent = 'Não foi possível reservar agora. Entre com sua conta Google e tente de novo.';
-    var payOn = !!(window.__siteCfg && window.__siteCfg.pay && window.__siteCfg.pay.on), waWin = null;
-    var taken = function(){ if(waWin) waWin.close(); B.time = null; renderCal(); renderTimes(); renderSummary(); btn.disabled = false; err.textContent = 'Um dos horários acabou de ser ocupado. Escolha novamente.'; };
+    var payOn = !!(window.__siteCfg && window.__siteCfg.pay && window.__siteCfg.pay.on);
+    var taken = function(){ B.time = null; renderCal(); renderTimes(); renderSummary(); btn.disabled = false; err.textContent = 'Um dos horários acabou de ser ocupado. Escolha novamente.'; };
     var day = B.day, time = B.time, items = B.items.map(itemInfo), ds = durs();
     var shown = AG.plan(agCfg(),day,ds,SLOTS,new Date(),time);
     if(!shown) return taken();
     var now = Date.now();
     btn.disabled = true; err.textContent = '';
-    /* a janela do WhatsApp abre já no toque (celular bloqueia janelas abertas depois) */
-    waWin = payOn ? null : window.open('', '_blank');
     /* releitura do dia no servidor antes de gravar, para não sobrepor a reserva de outra pessoa */
     db.collection('slots').where('date','==',day).get({source:'server'}).then(function(q){
       Object.keys(SLOTS).forEach(function(k){ if(SLOTS[k].date===day) delete SLOTS[k]; });
@@ -1373,10 +1382,10 @@ function onAct(e){
         B.day = B.time = B.svc = B.warn = null; B.items = [];
         btn.disabled = false;
         if(!payOn){
-          /* sem pagamento: a comanda vai direto para o WhatsApp do studio */
+          /* sem pagamento: avisa o sinal de 30% e então envia a comanda pelo WhatsApp do studio */
           var url = waLink(AG.merge(list));
-          if(waWin && !waWin.closed) waWin.location.href = url; else location.href = url;
-          renderBook(); toast((list.length>1?'Horários reservados':'Horário reservado')+'. Comanda enviada pelo WhatsApp'); window.scrollTo(0,0);
+          renderBook(); window.scrollTo(0,0);
+          depositNotice(function(){ var w = window.open(url, '_blank'); if(!w) location.href = url; });
         } else {
           /* com pagamento (Pix de 30%): ainda não integrado; mantém a tela de espera */
           B.done = {id:list[0].id, list:list};
@@ -1384,7 +1393,6 @@ function onAct(e){
         }
       });
     }).catch(function(e){
-      if(waWin) waWin.close();
       if(e && e.code==='permission-denied') return taken();
       btn.disabled = false; err.textContent = 'Não foi possível reservar: '+((e && e.message) || e);
     });
