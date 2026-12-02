@@ -145,7 +145,8 @@
       } else {
         if (st === 'confirmado' || st === 'compareceu') add('ok', maxTs(g, 'confirmedAt'), 'Agendamento confirmado', when + ' · ' + shortWhat(b), 'ok');
         if (st === 'compareceu') add('att', maxTs(g, 'attendedAt'), 'Presença registrada', 'Obrigada pela visita! ' + when, 'att');
-        if (st === 'cancelado' && by) add('no', maxTs(g, 'cancelledAt'), 'Agendamento cancelado pelo studio', when + '. O horário foi liberado.', 'no');
+        var falta = g.some(function (y) { return y.cancelReason === 'falta'; });
+        if (st === 'cancelado' && by) add('no', maxTs(g, 'cancelledAt'), falta ? 'Agendamento cancelado por falta de comparecimento' : 'Agendamento cancelado pelo studio', when + '. O horário foi liberado.', 'no');
       }
     });
     ev.sort(function (a, b) { return b.at - a.at; });

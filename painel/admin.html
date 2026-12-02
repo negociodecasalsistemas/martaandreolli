@@ -833,7 +833,7 @@ function drawAgenda() {
     return `<div class="card" data-b="${esc(b.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(fmtD(b.date))} · ${esc(b.t)}</b><span class="stt ${st[0]}">${st[1]}</span></div>
       <div style="margin-top:4px">${esc(b.nome + ' ' + b.sobrenome)}${b.items.length > 1 ? ' · ' + b.items.length + ' serviços' : ''}</div><div style="margin-top:4px">${what}</div>
       <div class="hint">${esc(b.wa ? 'WhatsApp ' : 'Telefone ')}${esc(b.tel)} · ${b.manual ? 'marcado por você' : esc(b.email)}</div>
-      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status !== 'cancelado' && b.status !== 'compareceu' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}<button class="dng" data-a="del">${I('trash')}Excluir</button></div></div>`;
+      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' || b.status === 'cancelado' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status === 'pendente' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}${isPast(b) && b.status === 'confirmado' ? '<button class="dng" data-a="falta">' + I('x') + 'Não compareceu</button>' : ''}<button class="dng" data-a="del">${I('trash')}Excluir</button></div></div>`;
   }).join('') || '<p class="hint">Nenhum agendamento aqui.</p>';
 }
 /* ---------- celular: Agenda com Calendário e Agendamentos ---------- */
@@ -846,9 +846,9 @@ function mCard(b) {
   const acts = [
     b.status === 'pendente' ? `<button class="pri" data-a="ok">${I('check')}Confirmar</button>` : '',
     b.status === 'confirmado' ? `<button class="pri" data-a="att">${I('check')}Compareceu</button>` : '',
-    (b.status === 'confirmado' || b.status === 'compareceu') ? `<button data-a="print">${I('print')}Imprimir</button>` : '',
-    (b.status !== 'cancelado' && b.status !== 'compareceu') ? `<button class="dng" data-a="cx">${I('x')}Cancelar</button>` : '',
-    `<button class="dng" data-a="del">${I('trash')}Excluir</button>`
+    (b.status === 'confirmado' || b.status === 'compareceu' || b.status === 'cancelado') ? `<button data-a="print">${I('print')}Imprimir</button>` : '',
+    (b.status === 'pendente') ? `<button class="dng" data-a="cx">${I('x')}Cancelar</button>` : '',
+    `${isPast(b) && b.status === 'confirmado' ? '<button class="dng" data-a="falta">' + I('x') + 'Não compareceu</button>' : ''}<button class="dng" data-a="del">${I('trash')}Excluir</button>`
   ].join('');
   const what = b.items.length > 1
     ? b.items.map(x => `<div><b>${esc(x.t)}</b> ${esc(x.name)}${x.price ? ' · ' + esc(x.price) : ''}</div>`).join('') + `<div>Total: <b>${esc(b.price)}</b></div>`
@@ -943,7 +943,13 @@ function finStore() { if (!state.fin) state.fin = {}; state.fin.lanc = state.fin
 /* entradas automáticas = atendimentos com status "compareceu" (podem ser ajustadas ou excluídas) + lançamentos manuais */
 function finAll() {
   const F = finStore(), out = [];
-  groupsOf(BK).forEach(({ b }) => {
+  groupsOf(BK).forEach(({ g, b }) => {
+    if (b.status === 'cancelado' && g.some(d => d.cancelReason === 'falta')) {
+      const fid = 'f' + b.id; if (F.del[fid]) return;
+      const fo = F.ov[fid] || {};
+      out.push({ id: fid, auto: true, tipo: 'entrada', valor: fo.valor !== undefined ? fo.valor : Math.round(parseMoney(b.price) * 30) / 100, desc: fo.desc || ('Sinal retido · não compareceu · ' + (b.nome + ' ' + b.sobrenome).trim()), data: fo.data || b.date });
+      return;
+    }
     if (b.status !== 'compareceu') return;
     const id = 'b' + b.id; if (F.del[id]) return;
     const o = F.ov[id] || {};
@@ -994,7 +1000,7 @@ function finForm(x) {
 function finSave() {
   const F = finStore(), id = $('#f-id').value, val = parseMoney($('#f-val').value), desc = $('#f-desc').value.trim(), data = $('#f-dt').value || todayKey();
   if (!val) { stat('Informe um valor.', 1); return; }
-  if (id.startsWith('b')) F.ov[id] = { valor: val, desc, data };
+  if (/^[bf]/.test(id)) F.ov[id] = { valor: val, desc, data };
   else if (id) { const it = F.lanc.find(l => l.id === id); if (it) Object.assign(it, { tipo: finTipo, valor: val, desc, data }); }
   else F.lanc.push({ id: 'l' + Date.now().toString(36), tipo: finTipo, valor: val, desc, data });
   finEdit = null; save(); renderFin();
@@ -1002,7 +1008,7 @@ function finSave() {
 function finDel(id) {
   if (!window.confirm('Excluir este lançamento?')) return;
   const F = finStore();
-  if (id.startsWith('b')) F.del[id] = true; else F.lanc = F.lanc.filter(l => l.id !== id);
+  if (/^[bf]/.test(id)) F.del[id] = true; else F.lanc = F.lanc.filter(l => l.id !== id);
   finEdit = null; save(); renderFin();
 }
 function finAna(L) {
@@ -1021,7 +1027,7 @@ function finCli() {
   const sec = (title, cls, st) => { const L = all.filter(x => x.b.status === st); return `<div class="mh ${cls}">${title}<span>${L.length}</span></div>` + (L.map(x => mCard(x.b)).join('') || '<p class="hint" style="margin:0 0 6px">Nenhum.</p>'); };
   return sec('Confirmados', 'ok', 'confirmado') + sec('Aguardando', '', 'pendente') + sec('Compareceram', 'att', 'compareceu') + sec('Cancelados', 'no', 'cancelado');
 }
-async function setBooking(list, status) {
+async function setBooking(list, status, reason) {
   const act = list.filter(b => status === 'compareceu' ? b.status === 'confirmado' : b.status !== 'cancelado');
   await AG.commit(withDur => {
     const batch = db.batch();
@@ -1035,7 +1041,7 @@ async function setBooking(list, status) {
         batch.update(db.doc('bookings/' + b.id), { status, confirmedAt: Date.now(), confirmedBy: me });
         batch.set(sref, slot);
       } else {
-        batch.update(db.doc('bookings/' + b.id), { status, cancelledAt: Date.now(), cancelledBy: me });
+        batch.update(db.doc('bookings/' + b.id), { status, cancelledAt: Date.now(), cancelledBy: me, cancelReason: reason || null });
         batch.delete(sref);
       }
     });
@@ -1043,11 +1049,16 @@ async function setBooking(list, status) {
   });
   stat(status === 'compareceu' ? 'Comparecimento registrado ✓' : status === 'confirmado' ? 'Agendamento confirmado ✓' : 'Agendamento cancelado, horário liberado ✓');
 }
+const isPast = b => new Date(b.date + 'T' + b.t + ':00') < new Date();
 async function agClick(e) {
   const btn = e.target.closest('[data-a]'); if (!btn) return;
   const one = BK.find(x => x.id === btn.closest('[data-b]').dataset.b); if (!one) return; const a = btn.dataset.a;
   const list = BK.filter(x => AG.groupKey(x) === AG.groupKey(one)), b = AG.merge(list);
   try {
+    if (a === 'falta') {
+      if (!window.confirm('Marcar que a cliente não compareceu e cancelar o agendamento? O sinal de 30% já pago fica como entrada no financeiro.')) return;
+      await setBooking(list, 'cancelado', 'falta'); return;
+    }
     if (a === 'del') {
       if (!await UI.confirm('Os dados deste agendamento serão apagados do sistema e o horário fica livre. Não dá para desfazer.', { title: 'Excluir definitivamente?', ok: 'Excluir', cancel: 'Manter' })) return;
       const batch = db.batch();
@@ -1058,7 +1069,7 @@ async function agClick(e) {
     else if (a === 'att') await setBooking(list, 'compareceu');
     else if (a === 'cx') { if (await UI.confirm('O horário de ' + b.nome + ' será liberado para outras clientes.', { title: 'Cancelar agendamento?', ok: 'Cancelar agendamento', cancel: 'Manter', danger: true })) await setBooking(list, 'cancelado'); }
     else if (a === 'copy') { await navigator.clipboard.writeText(confirmLink(b.id)); stat('Link de confirmação copiado ✓'); }
-    else if (a === 'print') printComanda(b, studioInfo(D || document));
+    else if (a === 'print') printComanda(Object.assign({}, b, { cancelReason: (list.find(d => d.cancelReason) || {}).cancelReason || null }), studioInfo(D || document));
     else if (a === 'wa') {
       const txt = 'Olá, ' + b.nome + '! ' + (b.status === 'confirmado' ? 'Seu agendamento está confirmado \u2705' : 'Sobre o seu agendamento:') + '\n\n\uD83D\uDCC5 ' + fmtD(b.date) + '\n' + b.items.map(x => '\u23F0 ' + x.t + ' - ' + x.name).join('\n') + (b.price ? '\n\uD83D\uDCB0 ' + b.price : '') + '\n\nVocê pode ver e imprimir a sua comanda aqui: ' + new URL('../index.html#agendar', location.href).href + '\n\nTe esperamos! – Marta Andreolli';
       window.open(waUrl(waNum(b.tel), txt), '_blank');

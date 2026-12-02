@@ -47,7 +47,7 @@
     var many = !!(b.items && b.items.length > 1);
     /* carimbo no canto superior direito conforme a situação do agendamento */
     var S = b.status, st = [], WARN = '#b0842a', OKC = '#2e6b43', NOC = '#a3392b', DONE = '#8f5f3a';
-    if (S === 'cancelado') st.push(['Cancelado', '', NOC]);
+    if (S === 'cancelado') st.push(['Cancelado', b.cancelReason === 'falta' ? 'Falta de comparecimento' : '', NOC]);
     else {
       st.push(S === 'pendente' ? ['Aguardando Pagamento', 'Sinal de 30%', WARN] : ['Pago', 'Sinal de 30%', OKC]);
       if (S === 'compareceu') st.push(['Serviço realizado', 'Obrigado pela preferência!', DONE]);
@@ -72,7 +72,7 @@
       + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
       + 'html,body{margin:0;padding:0;background:#fff}'
       + 'body{width:210mm;height:297mm;display:flex;align-items:center;justify-content:center;font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;color:#16120f}'
-      + '.sheet{position:relative;width:148mm;height:250mm;background:linear-gradient(165deg,#fbf6ef 0%,#fff 58%);border-radius:5mm}'
+      + '.sheet{position:relative;width:202mm;height:289mm;background:linear-gradient(165deg,#fbf6ef 0%,#fff 58%);border-radius:5mm}'
       + '.frame{position:absolute;inset:0;border:.4mm solid #b88555;border-radius:5mm}'
       + '.frame:after{content:"";position:absolute;inset:1.8mm;border:.2mm solid #e3d3c0;border-radius:3.6mm}'
       + '.in{position:relative;height:100%;padding:11mm 11mm 9mm;display:flex;flex-direction:column;align-items:center;text-align:center}'
@@ -104,9 +104,9 @@
       + '.ver .vt b{display:block;margin-bottom:.8mm;font-size:2.7mm;letter-spacing:.2em;text-transform:uppercase;color:#a0704a}'
       + '.ver .vt em{display:block;margin-top:1mm;font-style:normal;font-weight:700;letter-spacing:.16em;color:#16120f}'
       + '.thanks{margin-top:3mm;font:italic 500 5mm/1 "Cormorant Garamond",Georgia,serif;color:#8f5f3a}'
-      + '.stamps{position:absolute;top:10mm;right:10mm;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:2mm;transform:rotate(-5deg);pointer-events:none}'
-      + '.st{border:.5mm solid;border-radius:2mm;padding:1.4mm 2.6mm;font:700 2.9mm/1.15 Manrope,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;background:rgba(255,255,255,.88);white-space:nowrap}'
-      + '.st small{display:block;font:500 2.2mm/1.2 Manrope,system-ui,sans-serif;letter-spacing:.02em;text-transform:none;margin-top:.8mm;color:#776d63}'
+      + '.stamps{position:absolute;top:9mm;right:10mm;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:2.6mm;transform:rotate(-9deg);pointer-events:none;mix-blend-mode:multiply}'
+      + '.st{border:1mm double;border-radius:2mm;padding:1.6mm 3.2mm;font:800 4mm/1.05 Manrope,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-align:center;background:transparent;white-space:nowrap;opacity:.9;text-shadow:.15mm 0 0 currentColor}'
+      + '.st small{display:block;font:700 2.3mm/1.2 Manrope,system-ui,sans-serif;letter-spacing:.06em;text-transform:none;margin-top:.8mm}'
       + '.dep{margin-top:2.6mm;font-size:2.7mm;font-weight:700;color:#8f5f3a}'
       + '.in>*{flex-shrink:0}.in>.orn{margin:3.5mm 0}.in>.when{margin:4mm 0 2mm}th,td{line-height:1.3}.in>.foot{padding-top:3mm}'
       + (many || qr ? 'td{font-size:3mm;padding:1.7mm 0}th{padding:1.9mm 0}td.val{font-size:5mm}.orn{margin:3mm 0}h1{font-size:8.5mm;margin-top:1mm}.when{margin:3mm 0 1mm}.when>div{padding:2.5mm 8mm}.when b{font-size:11mm}.note{font-size:2.6mm}' : '')
@@ -166,7 +166,7 @@
       await new Promise(function (r) { setTimeout(r, 400); });
       if (d.fonts && d.fonts.ready) await Promise.race([d.fonts.ready, new Promise(function (r) { setTimeout(r, 1800); })]);
       prog(2, 'Montando a comanda');
-      var canvas = await window.html2canvas(d.body, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 794 });
+      var canvas = await window.html2canvas(d.querySelector('.sheet'), { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 794 });
       prog(3, 'Desenhando a página');
       return canvas;
     } finally { if (f.parentNode) f.parentNode.removeChild(f); }
