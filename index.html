@@ -757,6 +757,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
             <div><span>Horário</span><b id="sumTime">—</b></div>
             <div><span>Cliente</span><b id="sumWho">—</b></div>
             <div data-noedit><span>Valor</span><b id="sumPrice">—</b></div>
+            <div data-noedit id="sumSinalRow" style="display:none"><span>Sinal para confirmar (30%)</span><b id="sumSinal" style="color:var(--purple,#8f5f3a)"></b></div>
             <div style="border:0;padding:0"><span>Contato</span><b id="sumTel">—</b></div>
           </div>
           <p class="err" id="bkErr" role="alert"></p>
@@ -1220,6 +1221,8 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
     lines('#sumSvc', it.map(function(x){ return x.svcName; }));
     lines('#sumOpt', it.map(function(x){ return x.opt || x.svcName; }));
     $('#sumPrice').textContent = it.length ? totalPrice() : '—';
+    var sv = it.length ? sinalOf(totalPrice()) : '';
+    $('#sumSinal').textContent = sv; $('#sumSinalRow').style.display = sv ? '' : 'none';
     $('#sumDay').textContent = B.day ? dayLabel(fromKey(B.day)) : '—';
     lines('#sumTime', plan ? plan.map(function(x){ return x.t+' às '+x.end; }) : []);
     $('#sumWho').textContent = p ? p.nome+' '+p.sobrenome : '—';
