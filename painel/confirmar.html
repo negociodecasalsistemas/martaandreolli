@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Confirmar agendamento · Marta Andreolli</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--b:#8f5f3a;--bl:#b88555;--bg:#faf7f3;--ink:#16120f;--line:#e6ddd2;--mut:#776d63;--grad:linear-gradient(135deg,#b88555 0%,#8f5f3a 55%,#5c3a22 100%)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:15px/1.55 Manrope,system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#f8f2ea,#fff 60%)}
+.card{width:min(100%,520px);background:#fff;border:1px solid var(--line);border-radius:28px;padding:36px 30px;text-align:center;box-shadow:0 40px 80px -50px rgba(22,18,15,.5)}
+.mono{width:46px;height:46px;margin:0 auto 6px;border-radius:50% 50% 50% 8px;background:var(--grad);color:#fff;display:grid;place-items:center;font:500 1.6rem "Cormorant Garamond",Georgia,serif}
+.brand{font-size:.74rem;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:var(--mut)}
+.seal{width:76px;height:76px;margin:22px auto 6px;border-radius:50%;background:var(--grad);display:grid;place-items:center;animation:pop .6s cubic-bezier(.22,.8,.24,1)}
+.seal svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.seal.warn{background:#c9a24f}.seal.bad{background:#b3261e}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+h1{font:italic 500 2.5rem/1.05 "Cormorant Garamond",Georgia,serif;margin:12px 0 6px}
+p{margin:0;color:var(--mut)}
+.sum{display:grid;gap:0;margin:22px 0 6px;text-align:left}
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.sum span{color:var(--mut)}.sum b{text-align:right;font-weight:600}
+.acts{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padding:14px 22px;border:1.5px solid #e3d3c0;background:#fff;color:var(--ink);text-decoration:none;display:block}
+.pri{background:var(--grad);color:#fff;border:0}
+.lnk{border:0;background:none;color:#a3392b;font-size:.84rem;padding:8px}
+.hint{font-size:.82rem;color:var(--mut);margin-top:16px}
+.stt{display:inline-block;margin-top:4px;padding:4px 12px;border-radius:999px;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:#e3f1e6;color:#2e6b43}
+.stt.warn{background:#fbf1d6;color:#8a6414}.stt.att{background:#dfe9f7;color:#2a4f86}
+.seal.att{background:linear-gradient(135deg,#5a86c7,#2a4f86)}
+.big{font-size:1.02rem;padding:16px 22px}
+.when{margin-top:10px;font-size:.84rem;color:var(--mut)}
+[hidden]{display:none!important}
+</style>
+<script src="painel/firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="painel/ui.js"></script>
+<script src="painel/qr.js"></script>
+<script src="painel/comanda.js"></script>
+<script src="painel/agenda.js"></script>
+</head>
+<body>
+<div class="card">
+  <div class="mono">M</div><div class="brand">Marta Andreolli</div>
+
+  <div id="v-load"><h1>Um instante…</h1><p>Verificando o agendamento.</p></div>
+
+  <div id="v-login" hidden>
+    <h1>Entre para confirmar</h1>
+    <p>Para confirmar este agendamento, entre com a conta Google do studio.</p>
+    <div class="acts"><button class="pri" id="go">Entrar com Google</button><a class="lnk" href="index.html">Ir para o site</a></div>
+  </div>
+
+  <div id="v-msg" hidden>
+    <div class="seal bad" id="msgSeal"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></div>
+    <h1 id="msgH"></h1><p id="msgP"></p>
+    <div class="acts"><button id="msgOut" hidden>Trocar de conta</button><a class="lnk" href="index.html">Ir para o site</a></div>
+  </div>
+
+  <div id="v-ok" hidden>
+    <div class="seal" id="okSeal"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg></div>
+    <h1 id="okH">Agendamento confirmado</h1>
+    <span class="stt" id="okStt">Confirmado agora</span>
+    <div class="sum" id="okSum"></div>
+    <div class="acts">
+      <button class="pri big" id="bAtt" hidden>Validar comparecimento</button>
+      <button class="pri big" id="bConf" hidden>Confirmar agendamento</button>
+      <button id="bPrint">Imprimir comanda</button>
+      <a class="btn" id="bWa" target="_blank" rel="noopener">Avisar a cliente no WhatsApp</a>
+      <button class="lnk" id="bCx">Cancelar este agendamento</button>
+      <a class="lnk" href="index.html">Ir para o site</a>
+    </div>
+    <p class="hint" id="okHint">A cliente também vê “Agendamento confirmado” no site, com o botão de imprimir.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var DAYN = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  var MONN = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var fmtD = function (k) { var p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return DAYN[d.getDay()] + ', ' + d.getDate() + ' de ' + MONN[d.getMonth()]; };
+  /* ?b=CODIGO  link do WhatsApp: confirma o agendamento.
+     ?v=CODIGO  QR Code da comanda: só VERIFICA (nunca confirma sozinho) e permite validar o comparecimento. */
+  var QS = new URLSearchParams(location.search), VERIFY = !!QS.get('v'), ID = QS.get('v') || QS.get('b'), KEY = VERIFY ? 'v' : 'b';
+  var views = ['load', 'login', 'msg', 'ok'];
+  var show = function (v) { views.forEach(function (n) { $('#v-' + n).hidden = n !== v; }); };
+  /* a barra de endereço mostra só o link curto: /?b=CODIGO */
+  var clean = function () { try { history.replaceState(null, '', location.pathname.replace(/[^\/]*$/, '') + (ID ? '?' + KEY + '=' + encodeURIComponent(ID) : '')); } catch (e) {} };
+  clean();
+  var msg = function (h, p, kind, out) { clean(); $('#msgH').textContent = h; $('#msgP').textContent = p; $('#msgSeal').className = 'seal ' + (kind || 'bad'); $('#msgOut').hidden = !out; show('msg'); };
+
+  if (!ID) return msg('Link inválido', 'Este link de confirmação está incompleto. Peça à cliente para enviar novamente.');
+  if (!window.firebase || !window.FB_CFG) return msg('Sem conexão', 'Não foi possível carregar o Firebase. Verifique a internet e tente de novo.');
+  firebase.initializeApp(window.FB_CFG);
+  var auth = firebase.auth(), db = firebase.firestore(), OWNER = (window.OWNER_EMAIL || '').toLowerCase(), me = '', B = null, LIST = [];
+
+  $('#go').onclick = function () { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function (e) { UI.alert(e.message, { kind: 'error', title: 'Não foi possível entrar' }); }); };
+  $('#msgOut').onclick = function () { auth.signOut(); };
+
+  async function isAdmin(u) {
+    var em = (u.email || '').toLowerCase();
+    if (em === OWNER && u.emailVerified) return true;
+    try { return (await db.doc('admins/' + em).get()).exists; } catch (e) { return false; }
+  }
+  var stamp = function (t) { var d = new Date(t); return d.toLocaleDateString('pt-BR') + ' às ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+  function render(b, note) {
+    B = b; clean(); show('ok');
+    var ok = b.status === 'confirmado', att = b.status === 'compareceu', open = b.status === 'pendente', can = b.status === 'cancelado', many = b.items.length > 1;
+    $('#okSum').innerHTML = [['Cliente', b.nome + ' ' + b.sobrenome], ['Dia', fmtD(b.date)]].concat(
+      many ? b.items.map(function (x) { return [x.t, x.name + (x.price ? ' · ' + x.price : '')]; }).concat([['Total', b.price]])
+        : [['Serviço', b.items[0].name], ['Horário', b.t]].concat(b.price ? [['Valor', b.price]] : []),
+      [['Contato', (b.wa ? 'WhatsApp ' : 'Telefone ') + b.tel]])
+      .map(function (r) { return '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
+    var stt = $('#okStt'), seal = $('#okSeal');
+    stt.className = 'stt' + (att ? ' att' : can ? ' no' : open ? ' warn' : ''); seal.className = 'seal' + (att ? ' att' : can ? ' no' : open ? ' warn' : '');
+    stt.textContent = note;
+    $('#okH').textContent = can ? 'Agendamento cancelado' : VERIFY ? (att ? 'Comparecimento validado' : open ? 'Ainda não confirmado' : 'Agendamento válido') : 'Agendamento confirmado';
+    $('#bCx').hidden = !open || VERIFY;
+    $('#bAtt').hidden = !(VERIFY && ok);
+    $('#bConf').hidden = !(VERIFY && open);
+    $('#bPrint').className = (VERIFY && (ok || open)) ? '' : 'pri';
+    $('#bPrint').hidden = open && VERIFY;
+    var hint = $('#okHint');
+    hint.innerHTML = VERIFY ? (att ? 'Esta cliente já foi atendida' + (b.attendedAt ? ' · ' + stamp(b.attendedAt) : '') + '.' : open ? 'Este agendamento existe, mas ainda não foi confirmado pelo studio.' : 'Comanda verdadeira: este agendamento existe e está confirmado. Toque em “Validar comparecimento” quando a cliente chegar.')
+      : 'A cliente também vê “Agendamento confirmado” no site, com o botão de imprimir.';
+    var wa = $('#bWa');
+    if (b.wa && !VERIFY) {
+      var n = String(b.tel).replace(/\D/g, ''); if (n.length <= 11) n = '55' + n;
+      var site = new URL('index.html#agendar', location.href).href;
+      var what = b.items.map(function (x) { return '\u23F0 ' + x.t + ' - ' + x.name; }).join('\n');
+      var t = 'Olá, ' + b.nome + '! Seu agendamento está confirmado \u2705\n\n\uD83D\uDCC5 ' + fmtD(b.date) + '\n' + what + (b.price ? '\n\uD83D\uDCB0 ' + b.price : '') + '\n\nVocê pode ver e imprimir a sua comanda aqui: ' + site + '\n\nTe esperamos! – Marta Andreolli';
+      wa.href = waUrl(n, t); wa.hidden = false;
+    } else wa.hidden = true;
+  }
+  $('#bPrint').onclick = function () { if (B) printComanda(B, studioInfo(document)); };
+  $('#bCx').onclick = async function () {
+    if (!B || !(await UI.confirm('O horário de ' + B.nome + ' será liberado na agenda.', { title: 'Cancelar agendamento?', ok: 'Cancelar agendamento', cancel: 'Manter', danger: true }))) return;
+    try {
+      var batch = db.batch();
+      LIST.filter(function (x) { return x.status !== 'cancelado'; }).forEach(function (x) {
+        batch.update(db.doc('bookings/' + x.id), { status: 'cancelado', cancelledAt: Date.now(), cancelledBy: me });
+        batch.delete(db.doc('slots/' + x.date + '_' + x.t.replace(':', '')));
+      });
+      await batch.commit();
+      msg('Agendamento cancelado', 'O horário foi liberado na agenda.', 'warn');
+    } catch (e) { UI.alert(e.message, { kind: 'error' }); }
+  };
+
+  async function doConfirm() {
+    var pend = LIST.filter(function (x) { return x.status === 'pendente'; });
+    await AG.commit(function (withDur) {
+      var batch = db.batch();
+      pend.forEach(function (x) {
+        var slot = { date: x.date, t: x.t, status: 'confirmado', uid: x.uid, bid: x.id };
+        if (withDur && x.dur) slot.dur = x.dur;
+        batch.update(db.doc('bookings/' + x.id), { status: 'confirmado', confirmedAt: Date.now(), confirmedBy: me });
+        batch.set(db.doc('slots/' + x.date + '_' + x.t.replace(':', '')), slot);
+      });
+      return batch;
+    });
+    pend.forEach(function (x) { x.status = 'confirmado'; });
+    render(AG.merge(LIST), 'Confirmado agora');
+  }
+  $('#bConf').onclick = async function () { try { await doConfirm(); } catch (e) { UI.alert(e.message, { kind: 'error' }); } };
+
+  /* confirmado -> compareceu (todos os serviços reservados juntos de uma vez) */
+  $('#bAtt').onclick = async function () {
+    if (!B) return;
+    var t = new Date(), tk = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+    if (B.date !== tk && !(await UI.confirm('Este agendamento é de ' + fmtD(B.date) + ', e não de hoje. Validar o comparecimento mesmo assim?', { title: 'Outro dia', ok: 'Validar mesmo assim', cancel: 'Voltar' }))) return;
+    try {
+      var batch = db.batch(), now = Date.now(), todo = LIST.filter(function (x) { return x.status === 'confirmado'; });
+      todo.forEach(function (x) { batch.update(db.doc('bookings/' + x.id), { status: 'compareceu', attendedAt: now, attendedBy: me }); });
+      await batch.commit();
+      todo.forEach(function (x) { x.status = 'compareceu'; x.attendedAt = now; });
+      render(AG.merge(LIST), 'Compareceu');
+    } catch (e) { UI.alert(e.message, { kind: 'error', title: 'Não foi possível validar' }); }
+  };
+
+  auth.onAuthStateChanged(async function (u) {
+    if (!u) return show('login');
+    show('load'); me = (u.email || '').toLowerCase();
+    if (!(await isAdmin(u))) return msg('Sem permissão', 'A conta ' + me + ' não é do studio. Entre com a conta que tem acesso ao painel.', 'bad', true);
+    try {
+      var ref = db.doc('bookings/' + ID), s = await ref.get();
+      if (!s.exists) return msg('Agendamento não encontrado', 'Esse agendamento não existe mais ou o link está errado.');
+      var b = Object.assign({ id: s.id }, s.data());
+      /* serviços reservados juntos são confirmados juntos */
+      LIST = [b];
+      if (b.createdAt) {
+        var q = await db.collection('bookings').where('createdAt', '==', b.createdAt).get();
+        LIST = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.uid === b.uid; });
+      }
+      var all = AG.merge(LIST);
+      if (all.status === 'cancelado' && VERIFY) return msg('Comanda inválida', 'Este agendamento foi cancelado (' + fmtD(b.date) + ', ' + all.t + '). Não é possível validar o comparecimento.', 'bad');
+      if (all.status === 'cancelado') { all.cancelReason = (LIST.find(function (d) { return d.cancelReason; }) || {}).cancelReason || null; B = all; return render(all, 'Cancelado'); }
+      /* QR Code da comanda: apenas verifica. Nunca confirma nada sozinho. */
+      if (VERIFY) return render(all, all.status === 'compareceu' ? 'Compareceu' : all.status === 'pendente' ? 'Em aberto' : 'Confirmado');
+      if (all.status === 'confirmado' || all.status === 'compareceu') return render(all, 'Já estava confirmado');
+      await doConfirm();
+    } catch (e) { msg('Não foi possível confirmar', e.message); }
+  });
+})();
+</script>
+</body>
+</html>
