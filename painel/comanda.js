@@ -54,7 +54,8 @@
     }
     var stamps = '<div class="stamps">' + st.map(function (x) { return '<div class="st" style="color:' + x[2] + ';border-color:' + x[2] + '">' + e(x[0]) + (x[1] ? '<small>' + e(x[1]) + '</small>' : '') + '</div>'; }).join('') + '</div>';
     /* linha de sinal abaixo da confirmação: sem API, o sinal de 30% é obrigatório; com API, mostra que foi pago */
-    var dep = o.payOn ? (ok ? '<div class="dep">Pagamento de 30% efetuado</div>' : '') : (S === 'cancelado' ? '' : '<div class="dep">Confirmação apenas mediante ao pagamento de 30% do valor total</div>');
+    var sinal = (function (p) { var m = String(p || '').replace(/\s/g, '').match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/); if (!m) return ''; return 'R$ ' + (parseFloat(m[1].replace(/\./g, '') + '.' + (m[2] || '0')) * 0.3).toFixed(2).replace('.', ','); })(b.price);
+    var dep = o.payOn ? (ok ? '<div class="dep">Pagamento de 30% efetuado</div>' : '') : (S === 'cancelado' ? '' : '<div class="dep">Confirmação apenas mediante ao pagamento de 30% do valor total' + (sinal ? ' (' + e(sinal) + ')' : '') + '</div>');
     var qr = ''; /* QR Code só para agendamento confirmado: é ele que prova que a comanda é verdadeira */
     try { if (ok && b.id && window.QR) qr = QR.svg(o.vurl || verifyUrl(b.id)); } catch (x) { qr = ''; }
     var rows = [['Cliente', (b.nome || '') + ' ' + (b.sobrenome || '')]].concat(
