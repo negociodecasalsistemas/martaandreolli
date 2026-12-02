@@ -944,16 +944,27 @@ function finStore() { if (!state.fin) state.fin = {}; state.fin.lanc = state.fin
 function finAll() {
   const F = finStore(), out = [];
   groupsOf(BK).forEach(({ g, b }) => {
+    /* cancelado por falta: o sinal de 30% fica como entrada */
     if (b.status === 'cancelado' && g.some(d => d.cancelReason === 'falta')) {
       const fid = 'f' + b.id; if (F.del[fid]) return;
       const fo = F.ov[fid] || {};
       out.push({ id: fid, auto: true, tipo: 'entrada', valor: fo.valor !== undefined ? fo.valor : Math.round(parseMoney(b.price) * 30) / 100, desc: fo.desc || ('Sinal retido · não compareceu · ' + (b.nome + ' ' + b.sobrenome).trim()), data: fo.data || b.date });
       return;
     }
-    if (b.status !== 'compareceu') return;
-    const id = 'b' + b.id; if (F.del[id]) return;
-    const o = F.ov[id] || {};
-    out.push({ id, auto: true, tipo: 'entrada', valor: o.valor !== undefined ? o.valor : parseMoney(b.price), desc: o.desc || ((b.nome + ' ' + b.sobrenome).trim() + ' · ' + b.items.map(i => i.name).join(', ')), data: o.data || b.date });
+    if (b.status !== 'confirmado' && b.status !== 'compareceu') return;
+    const total = parseMoney(b.price), sinal = Math.round(total * 30) / 100, who = (b.nome + ' ' + b.sobrenome).trim();
+    /* sinal de 30%: entra assim que o agendamento é confirmado (sinal pago) */
+    const sid = 'S' + b.id; if (!F.del[sid]) {
+      const so = F.ov[sid] || {};
+      out.push({ id: sid, auto: true, tipo: 'entrada', valor: so.valor !== undefined ? so.valor : sinal, desc: so.desc || ('Sinal 30% · ' + who), data: so.data || b.date });
+    }
+    /* restante: entra quando a cliente comparece (valor total menos o sinal já lançado) */
+    if (b.status === 'compareceu') {
+      const rid = 'R' + b.id; if (!F.del[rid]) {
+        const ro = F.ov[rid] || {};
+        out.push({ id: rid, auto: true, tipo: 'entrada', valor: ro.valor !== undefined ? ro.valor : Math.round((total - sinal) * 100) / 100, desc: ro.desc || ('Restante · ' + who + ' · ' + b.items.map(i => i.name).join(', ')), data: ro.data || b.date });
+      }
+    }
   });
   F.lanc.forEach(l => out.push(Object.assign({}, l)));
   return out.sort((a, b) => (a.data < b.data ? 1 : -1));
@@ -1000,7 +1011,7 @@ function finForm(x) {
 function finSave() {
   const F = finStore(), id = $('#f-id').value, val = parseMoney($('#f-val').value), desc = $('#f-desc').value.trim(), data = $('#f-dt').value || todayKey();
   if (!val) { stat('Informe um valor.', 1); return; }
-  if (/^[bf]/.test(id)) F.ov[id] = { valor: val, desc, data };
+  if (/^[bfSR]/.test(id)) F.ov[id] = { valor: val, desc, data };
   else if (id) { const it = F.lanc.find(l => l.id === id); if (it) Object.assign(it, { tipo: finTipo, valor: val, desc, data }); }
   else F.lanc.push({ id: 'l' + Date.now().toString(36), tipo: finTipo, valor: val, desc, data });
   finEdit = null; save(); renderFin();
@@ -1008,7 +1019,7 @@ function finSave() {
 function finDel(id) {
   if (!window.confirm('Excluir este lançamento?')) return;
   const F = finStore();
-  if (/^[bf]/.test(id)) F.del[id] = true; else F.lanc = F.lanc.filter(l => l.id !== id);
+  if (/^[bfSR]/.test(id)) F.del[id] = true; else F.lanc = F.lanc.filter(l => l.id !== id);
   finEdit = null; save(); renderFin();
 }
 function finAna(L) {
