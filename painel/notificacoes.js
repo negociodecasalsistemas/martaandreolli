@@ -202,9 +202,9 @@
     var acts = '';
     if (S.admin) {
       acts += '<a class="pri" target="_blank" rel="noopener" href="' + esc(new URL('./?v=' + b.id, location.href).href) + '">' + (k === 'open' ? 'Revisar e confirmar' : k === 'ok' ? 'Validar presença' : 'Detalhes') + '</a>';
-      if (k === 'ok' || k === 'att') acts += '<button type="button" data-print="' + esc(b.id) + '">Imprimir</button>';
+      if (k === 'ok' || k === 'att' || k === 'no') acts += '<button type="button" data-print="' + esc(b.id) + '">Imprimir</button>';
     } else {
-      if (k === 'ok' || k === 'att') acts += '<button type="button" class="pri" data-print="' + esc(b.id) + '">Imprimir comanda</button>';
+      if (k === 'ok' || k === 'att' || k === 'no') acts += '<button type="button" class="pri" data-print="' + esc(b.id) + '">Imprimir comanda</button>';
       if (k === 'open' && window.maWaLink) { var w = window.maWaLink(b.id); if (w) acts += '<a class="pri" target="_blank" rel="noopener" href="' + esc(w) + '">Confirmar por WhatsApp</a>'; }
       if (k === 'open' && b.date >= tk) acts += '<button type="button" class="dng" data-cancel="' + esc(b.id) + '">Cancelar</button>';
     }
@@ -262,7 +262,7 @@
     if (t.dataset.f) { S.filt = t.dataset.f; body.scrollTop = 0; drawList(); return; }
     if (t.dataset.more) { S.lim[S.filt] = (S.lim[S.filt] || 15) + 15; drawList(); return; }
     if (t.dataset.print) {
-      var g = findGroup(t.dataset.print); if (g.length && window.printComanda) printComanda(AG.merge(g), window.studioInfo ? studioInfo(document) : {});
+      var g = findGroup(t.dataset.print); if (g.length && window.printComanda) printComanda(Object.assign({}, AG.merge(g), { cancelReason: (g.find(function (d) { return d.cancelReason; }) || {}).cancelReason || null }), window.studioInfo ? studioInfo(document) : {});
       return;
     }
     if (t.dataset.cancel) cancel(t.dataset.cancel);
