@@ -1059,14 +1059,24 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
   /* WhatsApp que recebe as confirmações: configurado no painel (aba Agenda) */
   function waNumber(){ var c = window.__siteCfg || {}, n = String(c.whats || '5515996054322').replace(/\D/g,''); if(n.length<=11) n = '55'+n; return n; }
   function confirmUrl(id){ return new URL('./?b='+id, location.href).href; }
+  /* valor do sinal de 30% a partir do total ("R$ 165" -> "R$ 49,50") */
+  function sinalOf(price){
+    var m = String(price||'').replace(/\s/g,'').match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/);
+    if(!m) return '';
+    var v = parseFloat(m[1].replace(/\./g,'')+'.'+(m[2]||'0')) * 0.3;
+    return 'R$ ' + v.toFixed(2).replace('.',',');
+  }
   function waLink(b){
+    var payOn = !!(window.__siteCfg && window.__siteCfg.pay && window.__siteCfg.pay.on);
+    var sinal = sinalOf(b.price);
     var msg = 'Olá! Gostaria de confirmar meu agendamento no studio Marta Andreolli:\n\n'
       +'\uD83D\uDC64 Cliente: '+b.nome+' '+b.sobrenome+'\n'
       +((b.items && b.items.length>1)
         ? '\uD83D\uDCC5 Data: '+dayLabel(fromKey(b.date))+'\n\n\uD83D\uDC87 Serviços:\n'+b.items.map(function(x){ return '\u23F0 '+x.t+' - '+x.name+(x.price?' ('+x.price+')':''); }).join('\n')+'\n\n\uD83D\uDCB0 Total: '+b.price+'\n'
         : '\uD83D\uDC87 Serviço: '+b.svcName+(b.opt?' · '+b.opt:'')+'\n'+(b.price?'\uD83D\uDCB0 Valor: '+b.price+'\n':'')+'\uD83D\uDCC5 Data: '+dayLabel(fromKey(b.date))+'\n\u23F0 Horário: '+b.t+'\n')
       +'\uD83D\uDCDE Contato: '+b.tel+'\n\n'
-      +'\u2705 Para confirmar este agendamento, toque no link:\n'+confirmUrl(b.id);
+      +'\u2705 Para confirmar este agendamento, toque no link:\n'+confirmUrl(b.id)
+      +(payOn ? '' : '\n\n\uD83D\uDCB3 Confirmação apenas mediante ao pagamento de 30% do valor total'+(sinal?' ('+sinal+')':''));
     return window.waUrl ? waUrl(waNumber(), msg) : 'https://wa.me/'+waNumber()+'?text='+encodeURIComponent(msg);
   }
   window.maWaLink = function(id){ var b = findB(id); return b && b.status==='pendente' ? waLink(b) : ''; };
@@ -1327,15 +1337,22 @@ function onAct(e){
   $('#mineList').addEventListener('click',onAct); $('#bkDoneAct').addEventListener('click',onAct);
 
   /* aviso antes de enviar a comanda (sem API de pagamento): horário mediante sinal de 30% */
-  function depositNotice(ok){
-    var wrap = document.createElement('div');
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(22,18,15,.5);display:flex;align-items:center;justify-content:center;padding:20px';
-    wrap.innerHTML = '<div style="background:#fff;border-radius:20px;padding:24px;max-width:360px;width:100%;box-shadow:0 30px 60px -30px rgba(0,0,0,.5);text-align:left">'
-      + '<h3 style="margin:0 0 8px;font:600 20px/1.2 Georgia,serif;color:#16120f">Agendamento com sinal</h3>'
-      + '<p style="margin:0 0 18px;font:400 15px/1.5 system-ui,sans-serif;color:#6b625a">Este horário fica reservado mediante o pagamento de <b style="color:#16120f">30% do valor total</b>. A confirmação vale depois que o sinal for recebido pelo studio.</p>'
-      + '<button type="button" id="depOk" class="btn solid" style="width:100%">Entendido</button></div>';
-    document.body.appendChild(wrap);
-    wrap.querySelector('#depOk').onclick = function(){ wrap.remove(); ok(); };
+  function depositNotice(b, ok){
+    var sinal = sinalOf(b.price), veil = document.createElement('div');
+    veil.className = 'veil on'; veil.setAttribute('role','dialog'); veil.setAttribute('aria-modal','true');
+    veil.innerHTML = '<div class="modal" style="max-width:420px;text-align:center;padding:34px 30px 28px">'
+      + '<div style="width:54px;height:54px;margin:0 auto;border-radius:50% 50% 50% 8px;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;display:flex;align-items:center;justify-content:center;font:500 26px/1 Georgia,serif">M</div>'
+      + '<p style="margin:18px 0 0;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:#a0704a;font-weight:700">Para confirmar seu horário</p>'
+      + '<h3 style="margin:8px 0 10px;font-size:2rem">Sinal de 30%</h3>'
+      + '<p class="sub" style="margin:0 0 20px">Seu horário fica reservado mediante o pagamento de 30% do valor total. A confirmação vale depois que o studio receber o sinal.</p>'
+      + '<div style="border:1px solid var(--line);border-radius:18px;background:#fbf6ef;padding:14px 18px;display:grid;gap:8px;text-align:left">'
+      + '<div style="display:flex;justify-content:space-between;font-size:.92rem;color:var(--muted)"><span>Total do atendimento</span><b style="color:var(--ink)">'+(b.price||'')+'</b></div>'
+      + '<div style="display:flex;justify-content:space-between;font-size:1rem;color:var(--ink)"><span>Sinal agora (30%)</span><b style="color:var(--purple,#8f5f3a);font-size:1.15rem">'+sinal+'</b></div>'
+      + '</div>'
+      + '<button type="button" id="depOk" class="btn solid" style="width:100%;margin-top:22px;justify-content:center">Entendido</button>'
+      + '</div>';
+    document.body.appendChild(veil);
+    veil.querySelector('#depOk').onclick = function(){ veil.remove(); ok(); };
   }
   /* reserva de verdade: grava o agendamento (pendente) e bloqueia o horário para todas as clientes */
   $('#bkGo').onclick = function(){
@@ -1385,7 +1402,7 @@ function onAct(e){
           /* sem pagamento: avisa o sinal de 30% e então envia a comanda pelo WhatsApp do studio */
           var url = waLink(AG.merge(list));
           renderBook(); window.scrollTo(0,0);
-          depositNotice(function(){ var w = window.open(url, '_blank'); if(!w) location.href = url; });
+          depositNotice(AG.merge(list), function(){ var w = window.open(url, '_blank'); if(!w) location.href = url; });
         } else {
           /* com pagamento (Pix de 30%): ainda não integrado; mantém a tela de espera */
           B.done = {id:list[0].id, list:list};
