@@ -833,7 +833,7 @@ function drawAgenda() {
     return `<div class="card" data-b="${esc(b.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(fmtD(b.date))} · ${esc(b.t)}</b><span class="stt ${st[0]}">${st[1]}</span></div>
       <div style="margin-top:4px">${esc(b.nome + ' ' + b.sobrenome)}${b.items.length > 1 ? ' · ' + b.items.length + ' serviços' : ''}</div><div style="margin-top:4px">${what}</div>
       <div class="hint">${esc(b.wa ? 'WhatsApp ' : 'Telefone ')}${esc(b.tel)} · ${b.manual ? 'marcado por você' : esc(b.email)}</div>
-      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' || b.status === 'cancelado' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status === 'pendente' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}${isPast(b) && b.status === 'confirmado' ? '<button class="dng" data-a="falta">' + I('x') + 'Não compareceu</button>' : ''}<button class="dng" data-a="del">${I('trash')}Excluir</button></div></div>`;
+      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' || b.status === 'cancelado' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status === 'pendente' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}${isPast(b) && b.status === 'confirmado' ? '<button class="dng" data-a="falta">' + I('x') + 'Não compareceu</button>' : ''}${canDel(b) ? '<button class="dng" data-a="del">' + I('trash') + 'Excluir</button>' : ''}</div></div>`;
   }).join('') || '<p class="hint">Nenhum agendamento aqui.</p>';
 }
 /* ---------- celular: Agenda com Calendário e Agendamentos ---------- */
@@ -848,7 +848,7 @@ function mCard(b) {
     b.status === 'confirmado' ? `<button class="pri" data-a="att">${I('check')}Compareceu</button>` : '',
     (b.status === 'confirmado' || b.status === 'compareceu' || b.status === 'cancelado') ? `<button data-a="print">${I('print')}Imprimir</button>` : '',
     (b.status === 'pendente') ? `<button class="dng" data-a="cx">${I('x')}Cancelar</button>` : '',
-    `${isPast(b) && b.status === 'confirmado' ? '<button class="dng" data-a="falta">' + I('x') + 'Não compareceu</button>' : ''}<button class="dng" data-a="del">${I('trash')}Excluir</button>`
+    `${isPast(b) && b.status === 'confirmado' ? '<button class="dng" data-a="falta">' + I('x') + 'Não compareceu</button>' : ''}${canDel(b) ? '<button class="dng" data-a="del">' + I('trash') + 'Excluir</button>' : ''}`
   ].join('');
   const what = b.items.length > 1
     ? b.items.map(x => `<div><b>${esc(x.t)}</b> ${esc(x.name)}${x.price ? ' · ' + esc(x.price) : ''}</div>`).join('') + `<div>Total: <b>${esc(b.price)}</b></div>`
@@ -1050,6 +1050,9 @@ async function setBooking(list, status, reason) {
   stat(status === 'compareceu' ? 'Comparecimento registrado ✓' : status === 'confirmado' ? 'Agendamento confirmado ✓' : 'Agendamento cancelado, horário liberado ✓');
 }
 const isPast = b => new Date(b.date + 'T' + b.t + ':00') < new Date();
+/* sinal já pago (confirmado/compareceu) ou cancelado por falta: a comanda não pode ser excluída */
+const isFalta = b => { const one = BK.find(x => x.id === b.id); return !!one && BK.some(d => AG.groupKey(d) === AG.groupKey(one) && d.cancelReason === 'falta'); };
+const canDel = b => b.status === 'pendente' || (b.status === 'cancelado' && !isFalta(b));
 async function agClick(e) {
   const btn = e.target.closest('[data-a]'); if (!btn) return;
   const one = BK.find(x => x.id === btn.closest('[data-b]').dataset.b); if (!one) return; const a = btn.dataset.a;

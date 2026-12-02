@@ -115,8 +115,8 @@
       + '<div class="mono">M</div><div class="brand">Marta Andreolli</div><div class="tag">Studio de beleza</div>'
       + '<div class="orn"><i></i><b></b><i></i></div>'
       + (ok && !many ? '<div class="seal"><svg viewBox="0 0 16 16" width="7mm" height="7mm" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg></div>' : '')
-      + '<h1>' + (ok ? 'Agendamento confirmado' : 'Agendamento reservado') + '</h1>'
-      + '<p class="hi">' + (ok ? 'Tudo certo, ' + e(b.nome) + '! Seu horário está garantido. Apresente esta comanda ao chegar.' : 'Olá, ' + e(b.nome) + '. Seu horário está reservado e aguarda a confirmação do studio.') + '</p>'
+      + '<h1>' + (S === 'cancelado' ? 'Agendamento cancelado' : ok ? 'Agendamento confirmado' : 'Agendamento reservado') + '</h1>'
+      + '<p class="hi">' + (S === 'cancelado' ? (b.cancelReason === 'falta' ? 'Olá, ' + e(b.nome) + '. Este agendamento foi cancelado por falta de comparecimento.' : 'Olá, ' + e(b.nome) + '. Este agendamento foi cancelado.') : ok ? 'Tudo certo, ' + e(b.nome) + '! Seu horário está garantido. Apresente esta comanda ao chegar.' : 'Olá, ' + e(b.nome) + '. Seu horário está reservado e aguarda a confirmação do studio.') + '</p>'
       + '<div class="when"><div class="d"><small>' + e(MONN[dt.getMonth()].slice(0, 3)) + '</small><b>' + ('0' + dt.getDate()).slice(-2) + '</b><em>' + e(DAYN[dt.getDay()]) + '</em></div>'
       + '<div><small>' + (many ? 'Início' : 'Horário') + '</small><b>' + e(b.t) + '</b><em>' + e(many ? b.items.length + ' serviços' : b.svcName || '') + '</em></div></div>'
       + '<table>' + rows + '</table>'

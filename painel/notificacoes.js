@@ -206,7 +206,7 @@
     } else {
       if (k === 'ok' || k === 'att') acts += '<button type="button" class="pri" data-print="' + esc(b.id) + '">Imprimir comanda</button>';
       if (k === 'open' && window.maWaLink) { var w = window.maWaLink(b.id); if (w) acts += '<a class="pri" target="_blank" rel="noopener" href="' + esc(w) + '">Confirmar por WhatsApp</a>'; }
-      if ((k === 'open' || k === 'ok') && b.date >= tk) acts += '<button type="button" class="dng" data-cancel="' + esc(b.id) + '">Cancelar</button>';
+      if (k === 'open' && b.date >= tk) acts += '<button type="button" class="dng" data-cancel="' + esc(b.id) + '">Cancelar</button>';
     }
     return '<div class="ncard"><div class="ncard-h"><b>' + esc(fmtDay(b.date)) + '<small>' + esc(b.items.length > 1 ? 'a partir das ' + b.t : 'às ' + b.t) + '</small></b><span class="npill ' + k + '">' + LABEL[k] + '</span></div>'
       + (S.admin ? '<p class="nwho">' + esc((b.nome || '') + ' ' + (b.sobrenome || '')) + ' <span style="font-weight:500;color:var(--muted,#776d63)">· ' + esc((b.wa ? 'WhatsApp ' : 'Tel. ') + (b.tel || '')) + '</span></p>' : '')
