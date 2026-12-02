@@ -111,17 +111,17 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
   var stamp = function (t) { var d = new Date(t); return d.toLocaleDateString('pt-BR') + ' às ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
   function render(b, note) {
     B = b; clean(); show('ok');
-    var ok = b.status === 'confirmado', att = b.status === 'compareceu', open = b.status === 'pendente', many = b.items.length > 1;
+    var ok = b.status === 'confirmado', att = b.status === 'compareceu', open = b.status === 'pendente', can = b.status === 'cancelado', many = b.items.length > 1;
     $('#okSum').innerHTML = [['Cliente', b.nome + ' ' + b.sobrenome], ['Dia', fmtD(b.date)]].concat(
       many ? b.items.map(function (x) { return [x.t, x.name + (x.price ? ' · ' + x.price : '')]; }).concat([['Total', b.price]])
         : [['Serviço', b.items[0].name], ['Horário', b.t]].concat(b.price ? [['Valor', b.price]] : []),
       [['Contato', (b.wa ? 'WhatsApp ' : 'Telefone ') + b.tel]])
       .map(function (r) { return '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     var stt = $('#okStt'), seal = $('#okSeal');
-    stt.className = 'stt' + (att ? ' att' : open ? ' warn' : ''); seal.className = 'seal' + (att ? ' att' : open ? ' warn' : '');
+    stt.className = 'stt' + (att ? ' att' : can ? ' no' : open ? ' warn' : ''); seal.className = 'seal' + (att ? ' att' : can ? ' no' : open ? ' warn' : '');
     stt.textContent = note;
-    $('#okH').textContent = VERIFY ? (att ? 'Comparecimento validado' : open ? 'Ainda não confirmado' : 'Agendamento válido') : 'Agendamento confirmado';
-    $('#bCx').hidden = !(ok || (VERIFY && open));
+    $('#okH').textContent = can ? 'Agendamento cancelado' : VERIFY ? (att ? 'Comparecimento validado' : open ? 'Ainda não confirmado' : 'Agendamento válido') : 'Agendamento confirmado';
+    $('#bCx').hidden = !open || VERIFY;
     $('#bAtt').hidden = !(VERIFY && ok);
     $('#bConf').hidden = !(VERIFY && open);
     $('#bPrint').className = (VERIFY && (ok || open)) ? '' : 'pri';
@@ -198,9 +198,8 @@ button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;padd
         LIST = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.uid === b.uid; });
       }
       var all = AG.merge(LIST);
-      if (all.status === 'cancelado') return VERIFY
-        ? msg('Comanda inválida', 'Este agendamento foi cancelado (' + fmtD(b.date) + ', ' + all.t + '). Não é possível validar o comparecimento.', 'bad')
-        : msg('Agendamento cancelado', b.nome + ' cancelou este agendamento (' + fmtD(b.date) + ', ' + all.t + ').', 'warn');
+      if (all.status === 'cancelado' && VERIFY) return msg('Comanda inválida', 'Este agendamento foi cancelado (' + fmtD(b.date) + ', ' + all.t + '). Não é possível validar o comparecimento.', 'bad');
+      if (all.status === 'cancelado') return render(all, 'Cancelado');
       /* QR Code da comanda: apenas verifica. Nunca confirma nada sozinho. */
       if (VERIFY) return render(all, all.status === 'compareceu' ? 'Compareceu' : all.status === 'pendente' ? 'Em aberto' : 'Confirmado');
       if (all.status === 'confirmado' || all.status === 'compareceu') return render(all, 'Já estava confirmado');
