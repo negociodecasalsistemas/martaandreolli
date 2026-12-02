@@ -57,7 +57,7 @@
     var sinal = (function (p) { var m = String(p || '').replace(/\s/g, '').match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/); if (!m) return ''; return 'R$ ' + (parseFloat(m[1].replace(/\./g, '') + '.' + (m[2] || '0')) * 0.3).toFixed(2).replace('.', ','); })(b.price);
     var dep = o.payOn ? (ok ? '<div class="dep">Pagamento de 30% efetuado</div>' : '') : (S === 'cancelado' ? '' : '<div class="dep">Confirmação apenas mediante ao pagamento de 30% do valor total' + (sinal ? ' (' + e(sinal) + ')' : '') + '</div>');
     var qr = ''; /* QR Code só para agendamento confirmado: é ele que prova que a comanda é verdadeira */
-    try { if (ok && b.id && window.QR) qr = QR.svg(o.vurl || verifyUrl(b.id)); } catch (x) { qr = ''; }
+    try { if ((ok || S === 'cancelado') && b.id && window.QR) qr = QR.svg(o.vurl || verifyUrl(b.id)); } catch (x) { qr = ''; }
     var rows = [['Cliente', (b.nome || '') + ' ' + (b.sobrenome || '')]].concat(
       many ? b.items.map(function (x) { return [x.t, x.name + (x.price ? ' — ' + x.price : '')]; }).concat([['Total', b.price]])
         : [['Serviço', (b.svcName || '') + (b.opt ? ' · ' + b.opt : '')], b.price ? ['Valor', b.price] : null],
@@ -78,10 +78,10 @@
       + '.in{position:relative;height:100%;padding:11mm 11mm 9mm;display:flex;flex-direction:column;align-items:center;text-align:center}'
       + '.mono{width:15mm;height:15mm;border-radius:50% 50% 50% 3mm;background:linear-gradient(135deg,#b88555,#8f5f3a 55%,#5c3a22);color:#fff;display:flex;align-items:center;justify-content:center;font:500 8mm/1 "Cormorant Garamond",Georgia,serif}'
       + '.brand{margin-top:3.2mm;font-weight:700;font-size:3.3mm;letter-spacing:.34em;text-transform:uppercase;padding-left:.34em}'
-      + '.tag{margin-top:1mm;font-size:2.7mm;letter-spacing:.14em;color:#776d63;text-transform:uppercase}'
+      + '.tag{white-space:nowrap;margin-top:1mm;font-size:2.7mm;letter-spacing:.14em;color:#776d63;text-transform:uppercase}'
       + '.orn{display:flex;align-items:center;gap:3mm;width:64%;margin:5mm 0 5mm}.orn i{flex:1;height:.25mm;background:#d9c2a6}.orn b{width:1.7mm;height:1.7mm;transform:rotate(45deg);background:#b88555}'
       + '.seal{width:13mm;height:13mm;border-radius:50%;background:linear-gradient(135deg,#b88555,#8f5f3a);display:flex;align-items:center;justify-content:center}'
-      + 'h1{margin:4mm 0 1.6mm;font:italic 500 10.5mm/1.02 "Cormorant Garamond",Georgia,serif;color:#16120f}'
+      + 'h1{white-space:nowrap;margin:4mm 0 1.6mm;font:italic 500 10.5mm/1.02 "Cormorant Garamond",Georgia,serif;color:#16120f}'
       + '.hi{max-width:92mm;font-size:3.3mm;line-height:1.5;color:#776d63}'
       + '.when{display:flex;margin:6mm 0 4mm;border:.25mm solid #e3d3c0;border-radius:3.5mm;background:#fff;overflow:hidden}'
       + '.when>div{padding:4mm 8mm;display:flex;flex-direction:column;align-items:center;justify-content:center}'
@@ -123,7 +123,7 @@
       + '<div class="foot"><p class="note">Chegue com alguns minutos de antecedência. Se houver qualquer imprevisto, avise com antecedência pelo WhatsApp para podermos reorganizar a agenda.</p>'
       + '<div class="addr">' + e(parts[0]) + (parts.length > 1 ? '<span>' + e(parts.slice(1).join(' · ')) + '</span>' : '') + '<span>' + e(tel) + '</span></div>'
       + dep + '<div class="thanks">Obrigada pela confiança</div>'
-      + (qr ? '<div class="ver"><div class="qr">' + qr + '</div><div class="vt"><b>Verificação</b>Apresente este código ao chegar. O studio lê o QR Code para confirmar que este agendamento existe e registrar a sua presença.<em>Comanda nº ' + e(code) + '</em></div></div>'
+      + (qr ? '<div class="ver"><div class="qr">' + qr + '</div><div class="vt"><b>Verificação</b>' + (S === 'cancelado' ? 'Esta comanda está cancelada e não é válida para atendimento.' : 'Apresente este código ao chegar. O studio lê o QR Code para confirmar que este agendamento existe e registrar a sua presença.') + '<em>Comanda nº ' + e(code) + '</em></div></div>'
         : code ? '<div class="code">Comanda nº ' + e(code) + '</div>' : '')
       + '</div></div></div></body></html>';
   };
