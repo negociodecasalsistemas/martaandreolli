@@ -921,11 +921,13 @@ function renderPay() {
   const cfg = Object.assign({ on: false, pct: 30 }, state.pay || {});
   p.innerHTML = `<div class="fcard">
       <div class="mch"><b>Cobrar sinal por Pix</b><label class="sw"><input type="checkbox" id="pay-on" ${cfg.on ? 'checked' : ''}><span></span></label></div>
-      <p class="hint" style="margin:8px 0 0">${cfg.on ? 'Ligado: o cliente paga o sinal pelo site e só então o agendamento é confirmado.' : 'Desligado: o agendamento é confirmado direto, sem pagamento (modo atual).'}</p>
+      <p class="hint" style="margin:8px 0 0">${cfg.on ? 'Ligado: a cliente paga o sinal por Pix (Mercado Pago) direto no site e o agendamento só é confirmado quando o pagamento é aprovado.' : 'Desligado: o agendamento é confirmado direto, sem pagamento (modo atual).'}</p>
       <label>Percentual do sinal</label><input id="pay-pct" inputmode="numeric" value="${cfg.pct}" style="width:100%">
     </div>
-    <div class="fcard"><b>Bradesco (API Pix)</b>
-      <p class="hint" style="margin:6px 0 0">A API do Bradesco exige contrato na plataforma Bradesco Developers e um certificado. Essas chaves não podem ficar no navegador: precisam de um servidor próprio. Quando você tiver as credenciais, a integração entra aqui.</p>
+    <div class="fcard"><b>Mercado Pago (Pix)</b>
+      <label>Chave API (Access Token)</label><input id="pay-mp" type="password" autocomplete="off" spellcheck="false" placeholder="APP_USR-..." style="width:100%">
+      <p class="hint" id="pay-mp-st" style="margin:6px 0 0">Verificando…</p>
+      <p class="hint" style="margin:6px 0 0">Cole o Access Token de produção da sua conta Mercado Pago. Ele fica guardado só no servidor (a cliente nunca vê) e é usado para gerar o Pix e conferir o pagamento. Para trocar, cole uma nova chave. Para remover, deixe o campo vazio e saia dele.</p>
     </div>
     <div class="fcard"><b>Google Maps</b>
       <label>Chave de navegador</label><input id="pay-gmaps" value="${esc(state.gmaps || '')}" placeholder="AIza..." style="width:100%">
@@ -934,6 +936,23 @@ function renderPay() {
   $('#pay-on', p).onchange = e => { state.pay = Object.assign({}, cfg, { on: e.target.checked }); save(); renderPay(); };
   $('#pay-pct', p).onchange = e => { const v = Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 30)); state.pay = Object.assign({}, cfg, { pct: v }); save(); renderPay(); };
   $('#pay-gmaps', p).onchange = e => { state.gmaps = e.target.value.trim(); save(); };
+  /* chave do Mercado Pago: documento privado (private/mercadopago), fora do conteúdo público do site */
+  const mpSt = $('#pay-mp-st', p), mpIn = $('#pay-mp', p);
+  const mpHint = t => { if (mpSt.isConnected) mpSt.textContent = t; };
+  db.doc('private/mercadopago').get().then(s => {
+    const t = (s.exists && s.data().token) || '';
+    mpHint(t ? 'Chave salva (termina em ' + t.slice(-4) + '). Pix pronto para uso.' : 'Nenhuma chave salva ainda. Cole a chave acima para o Pix funcionar.');
+    if (t) mpIn.placeholder = '••••••••••••••••' + t.slice(-4);
+  }).catch(() => mpHint('Não foi possível ler a chave salva (confira as regras do Firestore para a coleção private).'));
+  mpIn.onchange = async e => {
+    const v = e.target.value.trim();
+    try {
+      await db.doc('private/mercadopago').set({ token: v, updatedAt: Date.now(), by: me });
+      e.target.value = '';
+      mpHint(v ? 'Chave salva (termina em ' + v.slice(-4) + '). Pix pronto para uso.' : 'Chave removida.');
+      if (v) mpIn.placeholder = '••••••••••••••••' + v.slice(-4);
+    } catch (err) { UI.alert('Não foi possível salvar a chave: ' + err.message, { kind: 'error', title: 'Chave não salva' }); }
+  };
 }
 /* ---------- financeiro: lançamentos, análise e clientes ---------- */
 let finSub = 'lanc', finM = null, finEdit = null, finTipo = 'saida';
