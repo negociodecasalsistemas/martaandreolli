@@ -500,6 +500,37 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
   .card .price{font-size:.74rem;padding-top:6px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.marq{overflow-x:auto}}
+
+/* ===== pop-up Pix (Mercado Pago) ===== */
+.pixp{max-width:440px;text-align:center;padding:30px 26px 24px}
+.pixp .pk{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:#a0704a;font-weight:700;margin:0}
+.pixp h3{margin:8px 0 6px;font-size:1.9rem}
+.pixp .pv{font:500 2.3rem/1 var(--display,Georgia,serif);color:var(--purple-deep,#16120f);margin:4px 0 14px}
+.pixp .qrb{width:216px;height:216px;margin:0 auto;border:1px solid var(--line,#e6ddd2);border-radius:20px;background:#fff;display:grid;place-items:center;padding:10px}
+.pixp .qrb img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.pixp .cp{display:flex;gap:8px;margin-top:16px}
+.pixp .cp input{flex:1;min-width:0;border:1.5px solid var(--line,#e6ddd2);border-radius:14px;padding:12px 14px;font:inherit;font-size:.78rem;color:var(--muted,#776d63);background:#fbf6ef}
+.pixp .cp button{flex:none;padding:12px 18px;border-radius:14px}
+.pixp .wt{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;font-size:.88rem;color:var(--muted,#776d63)}
+.pixp .wt i{width:9px;height:9px;border-radius:50%;background:#a0704a;animation:pixpulse 1.2s ease-in-out infinite}
+.pixp .wt i:nth-child(2){animation-delay:.2s}.pixp .wt i:nth-child(3){animation-delay:.4s}
+@keyframes pixpulse{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+.pixp .tm{margin-top:6px;font-size:.78rem;color:var(--muted,#776d63)}
+.pixp .tm b{color:var(--ink,#16120f);font-variant-numeric:tabular-nums}
+.pixp .st{margin-top:14px;font-size:.84rem;color:var(--muted,#776d63);line-height:1.5}
+.pixp .lk{display:block;margin:14px auto 0;background:none;border:0;font:inherit;font-size:.84rem;font-weight:600;color:var(--muted,#776d63);cursor:pointer;padding:8px}
+.pixp .spin{width:44px;height:44px;margin:30px auto;border-radius:50%;border:4px solid #eadfd2;border-top-color:#a0704a;animation:pixspin .9s linear infinite}
+@keyframes pixspin{to{transform:rotate(360deg)}}
+.pixp .okw{width:104px;height:104px;margin:6px auto 0;position:relative;animation:pixpop .6s cubic-bezier(.22,.8,.24,1) both}
+.pixp .okw svg{width:100%;height:100%;display:block;overflow:visible}
+.pixp .okw .ring{fill:#e3f4e8;stroke:#2e9b57;stroke-width:4;stroke-dasharray:289;stroke-dashoffset:289;animation:pixdraw .7s .1s ease-out forwards}
+.pixp .okw .tick{fill:none;stroke:#2e9b57;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:62;stroke-dashoffset:62;animation:pixdraw .45s .65s ease-out forwards}
+.pixp .okw .halo{position:absolute;inset:0;border-radius:50%;border:3px solid #2e9b57;opacity:0;animation:pixhalo 1.1s .6s ease-out forwards}
+@keyframes pixdraw{to{stroke-dashoffset:0}}
+@keyframes pixpop{from{transform:scale(.4);opacity:0}}
+@keyframes pixhalo{0%{transform:scale(.9);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+.pixp .okt{margin:16px 0 4px;font:500 1.9rem/1.1 var(--display,Georgia,serif);color:#2e6b43}
+@media (prefers-reduced-motion:reduce){.pixp *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 
 <svg class="sprite" aria-hidden="true">
@@ -757,7 +788,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
             <div><span>Horário</span><b id="sumTime">—</b></div>
             <div><span>Cliente</span><b id="sumWho">—</b></div>
             <div data-noedit><span>Valor</span><b id="sumPrice">—</b></div>
-            <div data-noedit id="sumSinalRow" style="display:none"><span>Sinal para confirmar (30%)</span><b id="sumSinal" style="color:var(--purple,#8f5f3a)"></b></div>
+            <div data-noedit id="sumSinalRow" style="display:none"><span id="sumSinalLbl">Sinal para confirmar (30%)</span><b id="sumSinal" style="color:var(--purple,#8f5f3a)"></b></div>
             <div style="border:0;padding:0"><span>Contato</span><b id="sumTel">—</b></div>
           </div>
           <p class="err" id="bkErr" role="alert"></p>
@@ -1061,10 +1092,12 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
   function waNumber(){ var c = window.__siteCfg || {}, n = String(c.whats || '5515996054322').replace(/\D/g,''); if(n.length<=11) n = '55'+n; return n; }
   function confirmUrl(id){ return new URL('./?b='+id, location.href).href; }
   /* valor do sinal de 30% a partir do total ("R$ 165" -> "R$ 49,50") */
+  function payOn(){ return !!(window.__siteCfg && window.__siteCfg.pay && window.__siteCfg.pay.on); }
+  function pctNow(){ return payOn() ? Math.min(100, Math.max(1, parseInt(window.__siteCfg.pay.pct,10) || 30)) : 30; }
   function sinalOf(price){
     var m = String(price||'').replace(/\s/g,'').match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/);
     if(!m) return '';
-    var v = parseFloat(m[1].replace(/\./g,'')+'.'+(m[2]||'0')) * 0.3;
+    var v = parseFloat(m[1].replace(/\./g,'')+'.'+(m[2]||'0')) * pctNow()/100;
     return 'R$ ' + v.toFixed(2).replace('.',',');
   }
   function waLink(b){
@@ -1101,6 +1134,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
         if(lastStatus[b.id]==='pendente' && b.status==='confirmado'){
           toast('Agendamento confirmado!');
           if(!B.done) B.done = {id:b.id, list:[b]};
+          if(PIXPOP && b.paymentId) PIXPOP.paid();
         }
         lastStatus[b.id] = b.status;
       });
@@ -1118,6 +1152,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
     $('#bkDoneH').textContent = ok?'Agendamento confirmado':no?'Agendamento cancelado':'Falta só um passo';
     $('#bkDoneTxt').textContent = ok ? 'Tudo certo, '+b.nome+'! '+(many?'Seus horários estão garantidos.':'Seu horário está garantido.')+' Imprima a sua comanda abaixo ou guarde esta tela.'
       : no ? (many?'Estes horários foram liberados.':'Este horário foi liberado.')
+      : payOn() ? (many?'Seus horários estão reservados, ':'Seu horário está reservado, ')+b.nome+', e ficam garantidos assim que o sinal de '+pctNow()+'% for pago por Pix. Esta tela muda sozinha quando o pagamento for confirmado.'
       : (many?'Seus horários estão reservados, ':'Seu horário está reservado, ')+b.nome+', mas só vale depois da confirmação. Toque em “Confirmar por WhatsApp”, envie a mensagem e aguarde a resposta do studio. Esta tela muda sozinha assim que for confirmado.';
     var rows = [['Dia',dayLabel(fromKey(b.date))]].concat(
       many ? b.items.map(function(x){ return [x.t, x.name+(x.price?' · '+x.price:'')]; }).concat([['Total',b.price]])
@@ -1125,7 +1160,8 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
       [['Cliente',b.nome+' '+b.sobrenome],['Contato',(b.wa?'WhatsApp ':'Telefone ')+b.tel]]);
     $('#bkDoneSum').innerHTML = rows.map(function(r){ return '<div><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; }).join('');
     $('#bkDoneAct').innerHTML = ok ? '<button class="btn solid" type="button" data-print="'+b.id+'">Imprimir comanda</button>'
-      : no ? '' : '<a class="btn solid" target="_blank" rel="noopener" href="'+waLink(b)+'">Confirmar por WhatsApp</a>';
+      : no ? '' : payOn() ? '<button class="btn solid" type="button" data-pix="'+b.id+'">Pagar sinal por Pix</button>'
+      : '<a class="btn solid" target="_blank" rel="noopener" href="'+waLink(b)+'">Confirmar por WhatsApp</a>';
   }
   function printBooking(b){ if(window.printComanda) printComanda(b, window.studioInfo ? studioInfo(document) : {}); }
   function cancelBooking(id){
@@ -1222,7 +1258,7 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
     lines('#sumOpt', it.map(function(x){ return x.opt || x.svcName; }));
     $('#sumPrice').textContent = it.length ? totalPrice() : '—';
     var sv = it.length ? sinalOf(totalPrice()) : '';
-    $('#sumSinal').textContent = sv; $('#sumSinalRow').style.display = sv ? '' : 'none';
+    $('#sumSinal').textContent = sv; $('#sumSinalRow').style.display = sv ? '' : 'none'; $('#sumSinalLbl').textContent = 'Sinal para confirmar ('+pctNow()+'%)';
     $('#sumDay').textContent = B.day ? dayLabel(fromKey(B.day)) : '—';
     lines('#sumTime', plan ? plan.map(function(x){ return x.t+' às '+x.end; }) : []);
     $('#sumWho').textContent = p ? p.nome+' '+p.sobrenome : '—';
@@ -1235,7 +1271,7 @@ function renderMine(){
       var att = b.status==='compareceu', ok = b.status==='confirmado' || att;
       var what = b.items.length>1 ? b.items.map(function(x){ return esc(x.t+' · '+x.name); }).join('<br>')+'<br>Total: '+esc(b.price) : esc(b.items[0].name+(b.price?' · '+b.price:''));
       return '<div class="mrow"><span><b>'+dayLabel(fromKey(b.date))+' · '+b.t+'</b><br><small>'+what+'</small> <i class="stt'+(ok?' ok':'')+'">'+(att?'Compareceu':ok?'Confirmado':'Aguardando')+'</i></span>'
-        +'<span class="macts">'+((ok||b.status==='cancelado')?'<button type="button" data-print="'+b.id+'">Imprimir</button>':'<a class="wal" target="_blank" rel="noopener" href="'+waLink(b)+'">Confirmar por WhatsApp</a>')
+        +'<span class="macts">'+((ok||b.status==='cancelado')?'<button type="button" data-print="'+b.id+'">Imprimir</button>':(payOn()?'<button type="button" data-pix="'+b.id+'">Pagar por Pix</button>':'<a class="wal" target="_blank" rel="noopener" href="'+waLink(b)+'">Confirmar por WhatsApp</a>'))
         +(b.status==='pendente'?'<button type="button" data-cancel="'+b.id+'">Cancelar</button>':'')+'</span></div>';
     }).join('');
   }
@@ -1335,9 +1371,123 @@ function renderMine(){
   $('#calPrev').onclick = function(){ shiftMonth(-1); }; $('#calNext').onclick = function(){ shiftMonth(1); };
 function onAct(e){
     var p = e.target.closest('[data-print]'); if(p){ var b = findB(p.dataset.print); if(b) printBooking(b); return; }
-    var c = e.target.closest('[data-cancel]'); if(c) cancelBooking(c.dataset.cancel);
+    var c = e.target.closest('[data-cancel]'); if(c){ cancelBooking(c.dataset.cancel); return; }
+    var px = e.target.closest('[data-pix]'); if(px){ var g = groupOf(px.dataset.pix); if(g.length) openPix(g); }
   }
   $('#mineList').addEventListener('click',onAct); $('#bkDoneAct').addEventListener('click',onAct);
+
+
+  /* ===== Pix pelo Mercado Pago: pop-up próprio, consulta até o pagamento ser CONFIRMADO ===== */
+  var PIXPOP = null;
+  function pixApi(body){
+    var u = auth_user(); if(!u) return Promise.reject({code:'no_auth', message:'Entre com sua conta Google para pagar.'});
+    return u.getIdToken().then(function(tk){
+      return fetch(window.PIX_API_URL || '/api/pix', {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+tk}, body:JSON.stringify(body)});
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw {code:j.error||'server', message:j.message||'Não foi possível falar com o servidor de pagamento.'}; return j; });
+    });
+  }
+  function auth_user(){ return fbAuth && fbAuth.currentUser; }
+  function brl(v){ return 'R$ '+Number(v).toFixed(2).replace('.',','); }
+  function openPix(list){
+    if(PIXPOP) PIXPOP.close();
+    var bid = list[0].id, veil = document.createElement('div'), box, timer = null, tick = null, dead = false, exp = 0, busy = false, code = '';
+    veil.className = 'veil on'; veil.setAttribute('role','dialog'); veil.setAttribute('aria-modal','true');
+    veil.innerHTML = '<div class="modal pixp"></div>'; box = veil.firstChild;
+    document.body.appendChild(veil); document.documentElement.style.overflow = 'hidden';
+    function alive(){ if(dead) return false; if(!veil.classList.contains('on') || !document.body.contains(veil)){ api.close(); return false; } return true; }
+    function stop(){ clearTimeout(timer); clearInterval(tick); }
+    var api = PIXPOP = {
+      close: function(){ dead = true; stop(); veil.remove(); document.documentElement.style.overflow = ''; if(PIXPOP===api) PIXPOP = null; },
+      paid: function(){ if(!dead) success(); }
+    };
+    function head(t, sub){ return '<p class="pk">Sinal por Pix</p><h3>'+t+'</h3>'+(sub||''); }
+    function loading(){ box.innerHTML = head('Gerando seu Pix')+'<div class="spin"></div><p class="st">Só um instante…</p>'; }
+    function fail(m, retry){
+      stop();
+      box.innerHTML = head('Pix indisponível')+'<p class="st">'+esc(m)+'</p>'
+        + (retry ? '<button type="button" class="btn solid" id="pxRetry" style="width:100%;margin-top:18px;justify-content:center">Tentar de novo</button>' : '')
+        + '<a class="btn line" target="_blank" rel="noopener" href="'+esc(waLink(AG.merge(list)))+'" style="width:100%;margin-top:10px;justify-content:center">Confirmar pelo WhatsApp</a>'
+        + '<button type="button" class="lk" id="pxClose">Fechar</button>';
+      var r = box.querySelector('#pxRetry'); if(r) r.onclick = start;
+      box.querySelector('#pxClose').onclick = api.close;
+    }
+    function success(){
+      stop(); dead = true;
+      box.innerHTML = '<div class="okw"><span class="halo"></span><svg viewBox="0 0 104 104" aria-hidden="true"><circle class="ring" cx="52" cy="52" r="46"/><path class="tick" d="M32 54l14 14 27-30"/></svg></div>'
+        + '<p class="okt">Pagamento confirmado!</p>'
+        + '<p class="st" style="margin-top:0">Recebemos o seu Pix. Seu agendamento está confirmado e a comanda já está liberada.</p>'
+        + '<button type="button" class="btn solid" id="pxDone" style="width:100%;margin-top:22px;justify-content:center">Ver minha comanda</button>';
+      B.done = {id:bid, list:list}; renderDone(); renderMine();
+      box.querySelector('#pxDone').onclick = function(){ dead = true; veil.remove(); document.documentElement.style.overflow = ''; if(PIXPOP===api) PIXPOP = null; renderBook(); window.scrollTo(0,0); };
+    }
+    function expired(){
+      stop();
+      box.innerHTML = head('Este Pix expirou','<p class="st">O código ficou válido por 30 minutos. Gere um novo para pagar o sinal. Seu horário continua reservado.</p>')
+        + '<button type="button" class="btn solid" id="pxNew" style="width:100%;margin-top:18px;justify-content:center">Gerar novo Pix</button><button type="button" class="lk" id="pxClose">Pagar depois</button>';
+      box.querySelector('#pxNew').onclick = start; box.querySelector('#pxClose').onclick = api.close;
+    }
+    function copy(inp, btn){
+      var done = function(){ btn.textContent = 'Copiado!'; setTimeout(function(){ if(btn.isConnected) btn.textContent = 'Copiar'; },2000); };
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function(){ inp.select(); try{ document.execCommand('copy'); done(); }catch(e){} });
+      else { inp.select(); try{ document.execCommand('copy'); done(); }catch(e){} }
+    }
+    function show(d){
+      code = d.qr; exp = d.expiresAt ? new Date(d.expiresAt).getTime() : Date.now()+30*60000;
+      box.innerHTML = head('Pague o sinal', '<div class="pv">'+brl(d.amount)+'</div>')
+        + '<div class="qrb">'+(d.qrBase64 ? '<img alt="QR Code do Pix" src="data:image/png;base64,'+d.qrBase64+'">' : '')+'</div>'
+        + '<p class="st" style="margin-top:12px">Abra o app do seu banco, escolha <b>Pix</b> e escaneie o QR Code, ou use o código abaixo.</p>'
+        + '<div class="cp"><input id="pxCode" readonly aria-label="Pix copia e cola"><button type="button" class="btn solid" id="pxCopy">Copiar</button></div>'
+        + '<div class="wt" aria-live="polite"><i></i><i></i><i></i><span>Aguardando o pagamento…</span></div>'
+        + '<div class="tm">O código expira em <b id="pxTm"></b></div>'
+        + '<button type="button" class="lk" id="pxClose">Pagar depois</button>';
+      var inp = box.querySelector('#pxCode'); inp.value = code;
+      box.querySelector('#pxCopy').onclick = function(){ copy(inp, this); };
+      inp.onclick = function(){ inp.select(); };
+      box.querySelector('#pxClose').onclick = api.close;
+      var tm = box.querySelector('#pxTm');
+      function paint(){ var s = Math.max(0, Math.round((exp-Date.now())/1000)); tm.textContent = ('0'+Math.floor(s/60)).slice(-2)+':'+('0'+(s%60)).slice(-2); }
+      paint(); clearInterval(tick); tick = setInterval(function(){ if(alive()) paint(); }, 1000);
+      poll(0);
+    }
+    /* pergunta ao servidor (que pergunta ao Mercado Pago) até o pagamento ser aprovado. Só ele confirma. */
+    function poll(n){
+      clearTimeout(timer);
+      timer = setTimeout(function(){
+        if(!alive() || busy) return poll(n);
+        busy = true;
+        pixApi({action:'status', bookingId:bid}).then(function(r){
+          busy = false; if(!alive()) return;
+          if(r.status==='approved') return success();
+          if(r.status==='paid_cancelled') return fail('O pagamento foi recebido, mas este agendamento já tinha sido cancelado. Fale com o studio pelo WhatsApp para resolver.', false);
+          if(r.status==='failed') return fail('O pagamento não foi aprovado. Tente gerar um novo Pix.', true);
+          if(r.status==='cancelled') return fail('Este agendamento foi cancelado.', false);
+          if(r.status==='expired') return expired();
+          poll(n+1);
+        }).catch(function(e){ busy = false; if(!alive()) return; if(e && (e.code==='no_auth'||e.code==='bad_auth')) return fail(e.message, false); poll(n+1); });
+      }, n===0 ? 2500 : 3000);
+    }
+    function start(){
+      loading(); dead = false;
+      pixApi({action:'create', bookingId:bid}).then(function(d){
+        if(!alive()) return;
+        if(d.status==='approved') return success();
+        if(d.status==='paid_cancelled') return fail('Este agendamento já foi cancelado.', false);
+        show(d);
+      }).catch(function(e){
+        if(!alive()) return;
+        var m = (e && e.message) || 'Não foi possível gerar o Pix agora.';
+        if(e && e.code==='not_configured') m = 'O pagamento por Pix ainda não está disponível neste momento.';
+        fail(m, !(e && (e.code==='not_configured'||e.code==='pay_off'||e.code==='cancelled'||e.code==='forbidden')));
+      });
+    }
+    /* quando a cliente volta do app do banco, consulta na hora */
+    document.addEventListener('visibilitychange', function f(){
+      if(dead || !veil.isConnected) return document.removeEventListener('visibilitychange', f);
+      if(!document.hidden && code && !busy) poll(1);
+    });
+    start();
+  }
 
   /* aviso antes de enviar a comanda (sem API de pagamento): horário mediante sinal de 30% */
   function depositNotice(b, ok){
@@ -1407,9 +1557,10 @@ function onAct(e){
           renderBook(); window.scrollTo(0,0);
           depositNotice(AG.merge(list), function(){ var w = window.open(url, '_blank'); if(!w) location.href = url; });
         } else {
-          /* com pagamento (Pix de 30%): ainda não integrado; mantém a tela de espera */
+          /* com pagamento: abre o pop-up do Pix (Mercado Pago) dentro do próprio site */
           B.done = {id:list[0].id, list:list};
-          renderBook(); toast((list.length>1?'Horários reservados':'Horário reservado')+'. Agora confirme pelo WhatsApp'); window.scrollTo(0,0);
+          renderBook(); window.scrollTo(0,0);
+          openPix(list);
         }
       });
     }).catch(function(e){
