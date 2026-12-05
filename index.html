@@ -1,4 +1,5 @@
 <!doctype html><html><head>
+<script>try{ if(!/[?&]admin=1/.test(location.search) && (!location.hash || location.hash==='#servicos' || location.hash==='#topo')) document.documentElement.classList.add('lite'); }catch(e){}</script>
 <script>
 /* link curto: /?b=CODIGO (confirmar, vem do WhatsApp) e /?v=CODIGO (verificar, vem do QR Code da comanda) */
 if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.search)){ location.replace('confirmar.html'+location.search); }
@@ -580,15 +581,32 @@ img.av{object-fit:cover;background:var(--lilac);display:block}
 .fc-x:hover{background:var(--lilac)}
 .fc-go{width:100%;justify-content:center}
 html.cart-on .fx-top{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 140px)}
+.sv-more{align-self:flex-start;font-size:.78rem;font-weight:600;color:var(--purple);text-decoration:underline;text-underline-offset:3px;padding:2px 0}
+.svc-more-wrap{display:none;justify-content:center;margin-top:34px}
+html.lite .svc-more-wrap{display:flex}
+/* tela inicial: só os serviços; o restante do site abre em "Ver trabalhos" */
+html.lite main>*:not(#servicos):not(#fcart),html.lite footer{display:none!important}
+html.lite #servicos{padding-top:104px;min-height:100vh}
 @media (max-width:980px){.grid-s{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){
-  .grid-s{grid-template-columns:1fr;gap:16px}
-  .grid-s .card{padding:0;border-radius:22px}
-  .sv-ph{aspect-ratio:16/10}
-  .sv-bd{padding:16px 18px 18px}
-  .grid-s .card h3{font-size:1.6rem}
-  .sv-inc li{font-size:.88rem}
-  .sv-price b{font-size:1.9rem}
+  html.lite #servicos{padding-top:88px;padding-bottom:110px}
+  .grid-s{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .grid-s .card{padding:0;border-radius:14px}
+  .grid-s .card:hover{transform:none}
+  .sv-ph{aspect-ratio:1/1}
+  .sv-ic,.sv-dur svg,.sv-pick,.sv-more{display:none}
+  .sv-ck{width:22px;height:22px;right:6px;top:6px}
+  .sv-ck svg{width:11px;height:11px}
+  .sv-dur{right:5px;bottom:5px;padding:2px 6px;font-size:.6rem}
+  .sv-bd{padding:8px 7px 9px;gap:6px}
+  .grid-s .card h3{font-size:.98rem;line-height:1.1}
+  .sv-inc{gap:3px}
+  .sv-inc li{font-size:.62rem;line-height:1.3;padding-left:9px}
+  .sv-inc li::before{width:4px;height:4px;top:.5em;left:0}
+  .sv-price{padding-top:6px;flex-direction:column;gap:0}
+  .sv-price small{font-size:.58rem}
+  .sv-price b{font-size:1.15rem}
+  .sv-price b.txt{font-size:.8rem}
   .fcart{grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:20px}
   .fc-go{width:auto;padding:12px 18px}
   .fc-go .arr{display:none}
@@ -668,6 +686,7 @@ html.cart-on .fx-top{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 140
       <p>Escolha um ou mais serviços. O valor é somado na hora e você segue direto para o agendamento.</p>
     </div>
     <div class="grid-s" id="svcGrid"></div>
+    <div class="svc-more-wrap" data-noedit><button type="button" class="btn line" id="svcMore">Ver trabalhos e conhecer o studio <svg class="arr" viewBox="0 0 20 20"><path d="M3 10h13M11 4l6 6-6 6"/></svg></button></div>
   </div>
 </section>
 
@@ -919,10 +938,10 @@ html.cart-on .fx-top{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 140
 
   /* SERVIÇOS: photo = foto do card · inc = o que inclui (um item por linha) · p = valor · dur = duração (ex.: 1h30; opcional) */
   var SERVICES = [
-    {id:'corte',  ic:'tesoura', t:'Corte & escova',  d:'Corte personalizado ao formato do rosto e escova modeladora com acabamento duradouro.', inc:['Corte personalizado ao formato do rosto','Escova modeladora','Acabamento duradouro'], photo:PHOTOS.w1, p:'a partir de R$ 120'},
-    {id:'cor',    ic:'cor',     t:'Coloração',       d:'Mechas, morena iluminada, loiros e tons fantasia com protocolos que preservam o fio.', inc:['Mechas, morena iluminada e loiros','Tons fantasia','Protocolos que preservam o fio'], photo:PHOTOS.w2, p:'a partir de R$ 280'},
-    {id:'unhas',  ic:'unha',    t:'Unhas',           d:'Manicure, alongamento em gel e nail art minimalista com esmaltação de longa duração.', inc:['Manicure','Alongamento em gel','Nail art minimalista','Esmaltação de longa duração'], photo:PHOTOS.w3, p:'a partir de R$ 70'},
-    {id:'make',   ic:'make',    t:'Maquiagem',       d:'Produção para eventos e dia a dia, com pele luminosa e acabamento natural.', inc:['Produção para eventos e dia a dia','Pele luminosa','Acabamento natural'], photo:PHOTOS.w4, p:'a partir de R$ 190'},
+    {id:'corte',  ic:'tesoura', t:'Corte & escova',  d:'Corte personalizado ao formato do rosto e escova modeladora com acabamento duradouro.', inc:['Corte personalizado','Escova modeladora','Finalização'], photo:PHOTOS.w1, p:'a partir de R$ 120'},
+    {id:'cor',    ic:'cor',     t:'Coloração',       d:'Mechas, morena iluminada, loiros e tons fantasia com protocolos que preservam o fio.', inc:['Mechas','Morena iluminada','Loiros','Tons fantasia'], photo:PHOTOS.w2, p:'a partir de R$ 280'},
+    {id:'unhas',  ic:'unha',    t:'Unhas',           d:'Manicure, alongamento em gel e nail art minimalista com esmaltação de longa duração.', inc:['Manicure','Alongamento em gel','Nail art','Esmaltação'], photo:PHOTOS.w3, p:'a partir de R$ 70'},
+    {id:'make',   ic:'make',    t:'Maquiagem',       d:'Produção para eventos e dia a dia, com pele luminosa e acabamento natural.', inc:['Make para eventos','Make do dia a dia','Pele luminosa'], photo:PHOTOS.w4, p:'a partir de R$ 190'},
     {id:'este',   ic:'flor',    t:'Estética facial', d:'Limpeza de pele, peeling suave e hidratação profunda para renovar a luminosidade.', inc:['Limpeza de pele','Peeling suave','Hidratação profunda'], photo:PHOTOS.w6, p:'a partir de R$ 160'},
     {id:'noiva',  ic:'noiva',   t:'Dia da noiva',    d:'Penteado, maquiagem e teste prévio em um só pacote, com atendimento exclusivo.', inc:['Penteado','Maquiagem','Teste prévio','Atendimento exclusivo'], photo:'', p:'a partir de R$ 890'}
   ];
@@ -1001,8 +1020,9 @@ html.cart-on .fx-top{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 140
         +   '<span class="sv-ck" aria-hidden="true"><svg class="p" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><svg class="c" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg></span>'
         +   '<span class="sv-dur">'+SV_CLOCK+'<span>'+eh(svcDur(s))+'</span></span></div>'
         + '<div class="sv-bd"><h3>'+eh(s.t)+'</h3>'
-        +   (inc.length ? '<ul class="sv-inc">'+inc.map(function(x){ return '<li>'+eh(x)+'</li>'; }).join('')+'</ul>' : (s.d ? '<p class="sv-d">'+eh(s.d)+'</p>' : ''))
-        +   '<div class="sv-price">'+price+'<span class="sv-pick"><span class="n">Selecionar</span><span class="y">Selecionado</span></span></div></div>'
+        +   (inc.length ? '<ul class="sv-inc">'+inc.map(function(x){ return '<li>'+eh(x)+'</li>'; }).join('')+'</ul>' : '')
+        +   '<div class="sv-price">'+price+'<span class="sv-pick"><span class="n">Selecionar</span><span class="y">Selecionado</span></span></div>'
+        +   '<button type="button" class="sv-more" data-noedit>Ver trabalhos</button></div>'
         + '</div>';
     }).join('');
     syncCart();
@@ -1692,7 +1712,14 @@ function onAct(e){
   function goBook(svc,opt){ if(svc){ B.svc = svc; var o = opt || (optsFor(svc).length===1 ? optsFor(svc)[0].id : null); if((o || !optsFor(svc).length) && !hasItem(svc,o)) toggleItem(svc,o); } if(isBook()) renderBook(); else location.hash = '#agendar'; }
   function openBook(svc,opt){ goBook(svc,opt); }
   $$('[data-book]').forEach(function(b){ b.addEventListener('click',function(){ goBook(); }); });
-  $('#svcGrid').addEventListener('click',function(e){ var c = e.target.closest('.card'); if(c) pickService(c.dataset.svc); });
+  /* abre o restante do site (a tela inicial mostra só os serviços) */
+  function openFull(svc){ document.documentElement.classList.remove('lite'); setFilter(svc||'', true); }
+  $('#svcGrid').addEventListener('click',function(e){
+    var c = e.target.closest('.card'); if(!c) return;
+    if(e.target.closest('.sv-more')){ e.stopPropagation(); openFull(c.dataset.svc); return; }
+    pickService(c.dataset.svc);
+  });
+  $('#svcMore').addEventListener('click',function(){ openFull(''); });
   $('#fcGo').addEventListener('click',function(){ goBook(); });
   $('#fcClr').addEventListener('click',function(){ B.items = []; B.svc = null; syncCart(); });
 
@@ -1705,7 +1732,7 @@ function onAct(e){
     $('#pageBook').hidden = !book; $('main').hidden = book; $('footer').hidden = book;
     syncCart();
     if(book){ renderBook(); window.scrollTo(0,0); }
-    else if(h.length>1){ var el = document.getElementById(h.slice(1)); if(el) setTimeout(function(){ el.scrollIntoView(); },30); }
+    else if(h.length>1){ var el = document.getElementById(h.slice(1)); if(el){ if(h!=='#servicos' && h!=='#topo') document.documentElement.classList.remove('lite'); setTimeout(function(){ el.scrollIntoView(); },30); } }
     setTimeout(cleanUrl,150);
   }
   window.addEventListener('hashchange',route);
