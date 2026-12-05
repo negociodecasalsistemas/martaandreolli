@@ -1730,12 +1730,14 @@ function onAct(e){
   };
 
   /* entradas do site para a subpágina */
-  function goBook(svc,opt){ if(svc){ B.svc = svc; var o = opt || (optsFor(svc).length===1 ? optsFor(svc)[0].id : null); if((o || !optsFor(svc).length) && !hasItem(svc,o)) toggleItem(svc,o); } if(isBook()) renderBook(); else location.hash = '#agendar'; }
+  function goBook(svc,opt){ if(svc){ B.svc = svc; var o = opt || (optsFor(svc).length===1 ? optsFor(svc)[0].id : null); if((o || !optsFor(svc).length) && !hasItem(svc,o)) toggleItem(svc,o); } if(isBook()) renderBook(); else navTo('#agendar'); }
   function openBook(svc,opt){ goBook(svc,opt); }
   $$('[data-book]').forEach(function(b){ b.addEventListener('click',function(){ goBook(); }); });
   /* abre o restante do site (a tela inicial mostra só os serviços) */
   function setMode(m){ if(ADM) return; var c = document.documentElement.classList; c.toggle('lite', m==='lite'); c.toggle('full', m==='full'); }
-  function openFull(svc){ setMode('full'); window.scrollTo(0,0); setFilter(svc||'', true); }
+  var liteY = 0, homeY = 0;
+  /* svc vazio ("Ver trabalhos e conhecer o studio") = abre a outra página no TOPO; com svc (botão do card) = vai ao portfólio já filtrado */
+  function openFull(svc){ if(!document.documentElement.classList.contains('full')) liteY = window.pageYOffset||0; setMode('full'); setFilter(svc||'', false); if(svc){ var sec = $('#portfolio'); if(sec) sec.scrollIntoView(); } else window.scrollTo(0,0); }
   $('#svcGrid').addEventListener('click',function(e){
     var c = e.target.closest('.card'); if(!c) return;
     if(e.target.closest('.sv-more')){ e.stopPropagation(); openFull(c.dataset.svc); return; }
@@ -1748,9 +1750,16 @@ function onAct(e){
   /* rotas: página inicial e #agendar */
   function isBook(){ return !$('#pageBook').hidden; }
   /* mantém a barra de endereço sempre só com o domínio */
-  function cleanUrl(){ if(window.top!==window) return; try{ history.replaceState(null,'',location.pathname.replace(/[^\/]*$/,'')||'/'); }catch(e){} }
+  function cleanUrl(){ if(window.top!==window) return; try{ history.replaceState(history.state,'',location.pathname.replace(/[^\/]*$/,'')||'/'); }catch(e){} }
+  /* navegação interna sem criar entradas no histórico (o botão voltar é tratado abaixo) */
+  function navTo(h){
+    if(window.top!==window){ location.hash = h; return; }
+    try{ history.replaceState(history.state,'',location.pathname+location.search+h); }catch(e){ location.hash = h; return; }
+    route();
+  }
   function route(){
     var h = location.hash, book = (h==='#agendar');
+    if(book && !isBook()) homeY = window.pageYOffset||0;
     $('#pageBook').hidden = !book; $('main').hidden = book; $('footer').hidden = book;
     syncCart();
     if(book){ renderBook(); window.scrollTo(0,0); }
@@ -1758,7 +1767,37 @@ function onAct(e){
     setTimeout(cleanUrl,150);
   }
   window.addEventListener('hashchange',route);
+  document.addEventListener('click',function(e){
+    if(window.top!==window || ADM || e.defaultPrevented) return;
+    var a = e.target.closest && e.target.closest('a[href^="#"]'); if(!a || a.target) return;
+    var h = a.getAttribute('href'); if(h==='#' || h.length<2) return;
+    e.preventDefault(); navTo(h);
+  });
   initFirebase(); route();
+
+  /* BOTÃO VOLTAR do celular: fecha pop-up -> sobe a página -> volta de tela (agendamento / outra página) -> só então sai do site */
+  (function(){
+    if(window.top!==window || ADM) return;
+    var G = 'ma_guard', root = document.documentElement;
+    function arm(){ try{ if(!(history.state && history.state[G])) history.pushState({ma_guard:1},'',location.href); }catch(e){} }
+    try{ if(!(history.state && history.state[G])){ history.replaceState({ma_base:1},'',location.href); history.pushState({ma_guard:1},'',location.href); } }catch(e){}
+    function layerBack(){
+      var u = document.querySelectorAll('.uix-veil');
+      if(u.length){ var uv = u[u.length-1], ub = uv.querySelector('[data-v="0"]') || uv.querySelector('[data-v="1"]'); if(ub){ ub.click(); return true; } }
+      var vs = document.querySelectorAll('.veil.on');
+      if(vs.length){ var v = vs[vs.length-1]; if(v.id) v.click(); else { v.remove(); root.style.overflow = ''; } return true; }
+      var hm = document.getElementById('hMenu'); if(hm && !hm.hidden){ hm.hidden = true; return true; }
+      if((window.pageYOffset||0) > 2){ window.scrollTo({top:0,behavior:'smooth'}); return true; }
+      if(isBook()){ navTo(''); window.scrollTo(0,homeY); return true; }
+      if(root.classList.contains('full')){ setMode('lite'); window.scrollTo(0,liteY); return true; }
+      return false;
+    }
+    window.addEventListener('popstate',function(e){
+      var st = e.state || history.state;
+      if(st && st[G]) return;
+      if(layerBack()) arm(); else history.back();
+    });
+  })();
   window.__bookRefresh = function(){ if(isBook()) renderBook(); renderNext(); syncDurs(); syncCart(); };
 
   /* "Próximo horário livre": calculado em tempo real */
