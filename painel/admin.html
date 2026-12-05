@@ -603,7 +603,7 @@ function itemHTML(k, it, i, n) {
     title = it.t;
     body = fld('Nome', 't', it.t) + `<div class="row"><div>${fld('Valor', 'p', it.p || '', 'ex.: a partir de R$ 120')}</div><div>${fld('Duração', 'dur', it.dur || '', 'ex.: 1h30, 45 min')}</div></div>`
       + `<label>O que inclui (um item por linha)</label><textarea data-k="inc" rows="4" placeholder="Corte&#10;Escova&#10;Finalização">${esc(Array.isArray(it.inc) ? it.inc.join('\n') : (it.inc || ''))}</textarea>`
-      + `<label>Descrição (aparece só se a lista acima estiver vazia)</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
+      + `<label>Descrição (só para você, não aparece no site)</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
       + photoBox(it) + `<p class="hint">No site o card mostra foto, nome, a lista, o valor e a duração. A cliente marca os serviços e vê o total na hora.</p>`
       + `<label>Ícone</label><div class="icp">${SVC_IC.map(n => `<button type="button" class="${it.ic === n ? 'on' : ''}" data-ic="${n}" title="${n}">${icoSvg(n)}</button>`).join('')}</div>`;
   } else if (k === 'works') {
