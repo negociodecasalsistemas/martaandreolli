@@ -1,279 +1,1349 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel de Controle - Álbum</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: #f4f1ea;
-      color: #333;
-      padding: 30px 15px;
-    }
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-      background: #fff;
-      padding: 25px;
-      border-radius: 8px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    }
-    h1 { margin-bottom: 20px; color: #2b1e1a; font-size: 1.6rem; }
-    
-    .form-group {
-      margin-bottom: 15px;
-    }
-    label {
-      display: block;
-      margin-bottom: 6px;
-      font-weight: 600;
-    }
-    input[type="file"], textarea {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-    textarea {
-      height: 90px;
-      resize: vertical;
-    }
-    button {
-      background: #2b1e1a;
-      color: #e6c875;
-      border: none;
-      padding: 12px 20px;
-      border-radius: 4px;
-      font-size: 1rem;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    button:hover { background: #42302a; }
-    button:disabled { background: #888; cursor: not-allowed; }
-
-    .pages-list {
-      margin-top: 30px;
-    }
-    .page-item {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      background: #fdfdfd;
-      border: 1px solid #ddd;
-      padding: 12px;
-      border-radius: 6px;
-      margin-bottom: 10px;
-    }
-    .page-item img {
-      width: 70px;
-      height: 70px;
-      object-fit: cover;
-      border-radius: 4px;
-    }
-    .page-item-text {
-      flex: 1;
-      font-size: 0.95rem;
-    }
-    .btn-delete {
-      background: #c0392b;
-      color: #fff;
-      padding: 6px 12px;
-      font-size: 0.85rem;
-    }
-    .btn-delete:hover { background: #e74c3c; }
-
-    .link-view {
-      display: inline-block;
-      margin-bottom: 20px;
-      color: #8e44ad;
-      text-decoration: none;
-      font-weight: 600;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel · Marta Andreolli</title>
+<style>
+:root{--b:#8f5f3a;--bl:#b88555;--bg:#faf7f3;--ink:#16120f;--line:#e6ddd2;--mut:#776d63}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);height:100vh;overflow:hidden}
+.scr{display:none;height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px}
+.scr.on{display:flex}.scr h1{margin:0;font-size:1.5rem}.scr p{margin:0;color:var(--mut);max-width:42ch}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;color:var(--ink)}
+button:hover{border-color:var(--bl)}
+.pri{background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;border:0}
+.dng{color:#b3261e}
+#app{display:none;height:100vh;grid-template-rows:52px 1fr}#app.on{display:grid}
+.bar{display:flex;align-items:center;gap:10px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line)}
+.bar select{width:auto}.sp{flex:1}
+.main{display:grid;grid-template-columns:1fr 400px;min-height:0}
+.stage{background:#e9e3da;display:flex;overflow:hidden;min-width:0}
+iframe{border:0;background:#fff;width:100%;height:100%}
+aside{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;border-radius:10px;background:none;padding:8px 2px;font-size:11px;line-height:1.1;color:var(--mut)}
+.tabs button:hover{background:#faf6f0;border:0}
+.tabs .on{background:#f6efe6;color:var(--b);font-weight:600}
+.tabs .ic{margin:0;width:19px;height:19px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:#faf6f0;font-size:13px;font-weight:600;color:var(--ink)}
+.chip button{border:0;background:none;padding:0 0 0 4px;color:var(--mut);font-size:16px;line-height:1}
+.chip.pk{cursor:pointer}.chip.pk.on{background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;border-color:transparent}
+.chip.tk{background:#f8e5e1;color:#a3392b;border-color:#f0cfc9;font-weight:500}
+.pane{display:none;padding:14px;overflow:auto;flex:1}.pane.on{display:block}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input[type=color]{padding:2px;height:36px}input[type=checkbox]{width:auto}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:flex-end}.row>*{flex:1;min-width:0}
+.hint{font-size:12px;color:var(--mut)}.ok{color:#2e7d4f}.err{color:#b3261e}
+.tg{display:flex;gap:8px;align-items:center;margin:6px 0}
+h3{margin:14px 0 4px;font-size:.95rem}
+.list div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.stt{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fbf1d6;color:#8a6414}
+.stt.ok{background:#e3f1e6;color:#2e6b43}.stt.no{background:#f8e5e1;color:#a3392b}.stt.att{background:#dfe9f7;color:#2a4f86}
+.row.wrap{flex-wrap:wrap}.row.wrap>*{flex:1 1 auto}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+button .ic{margin-right:6px}button.sq .ic{margin:0}
+.seg{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;background:#f1ebe3;border-radius:999px;border:1px solid var(--line)}
+.seg button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;color:var(--mut);transition:color .3s}
+.seg button:hover{border:0}.seg button.on{color:#fff}
+.seg i{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:linear-gradient(135deg,#b88555,#8f5f3a);box-shadow:0 6px 14px -6px rgba(143,95,58,.8);transition:transform .35s cubic-bezier(.22,.8,.24,1)}
+.seg.m i{transform:translateX(100%)}
+.seg .ic{margin:0;width:15px;height:15px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin-bottom:10px}.seg3 i{width:calc((100% - 6px)/3);transform:translateX(calc(var(--k,0)*100%))}
+.seg3 button{justify-content:center;padding:7px 4px}
+.it{position:relative;transition:box-shadow .4s,border-color .4s}.it.flash{border-color:var(--bl);box-shadow:0 0 0 3px rgba(184,133,85,.28)}
+.ith{display:flex;align-items:center;gap:8px;margin-bottom:2px}.ith b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv{display:flex;gap:4px}.mv button{padding:5px 7px;line-height:0;border-radius:8px}.mv button:disabled{opacity:.35;cursor:default}
+.icp{display:flex;flex-wrap:wrap;gap:6px}.icp button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;color:var(--mut)}
+.icp button.on{background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;border:0}
+.icp .ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.th{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#f1ebe3;flex:0 0 auto;border:1px solid var(--line)}
+.addb{width:100%;justify-content:center;display:flex;align-items:center;padding:11px;margin:4px 0 14px;border-style:dashed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+/* barra inferior do celular (caixa de ferramentas) */
+.mtb{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;grid-template-columns:repeat(3,1fr);align-items:end;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);box-shadow:0 -12px 30px -20px rgba(22,18,15,.4)}
+.mtb button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:6px 0 2px;border-radius:14px;color:var(--mut);font-size:10.5px;font-weight:600;line-height:1;min-width:0}
+.mtb button:hover{border:0;background:none}
+.mtb button .ic{margin:0;width:22px;height:22px}
+.mtb button.on{color:var(--b)}
+.mtb button.big{color:var(--b);font-weight:700}
+.bigc{position:relative;width:58px;height:58px;margin-top:-28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;border:4px solid #fff;box-shadow:0 12px 24px -10px rgba(107,68,41,.75)}
+.bigc .ic{margin:0;width:24px;height:24px;stroke-width:1.9}
+.bigc em{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#d59b2b;color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:20px;text-align:center;display:none}
+.bigc em.on{display:block}
+.msheet{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(22,18,15,.36)}
+.msheet.on{display:flex}
+.msc{width:100%;background:#fff;border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.mgrip{display:block;width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mgrid button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border:1px solid var(--line);border-radius:16px;background:#faf6f0;font-size:12px;font-weight:600;color:var(--ink)}
+.mgrid .ic{margin:0;width:22px;height:22px;color:var(--b)}
+.mfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.mfoot a,.mfoot button{font-size:14px;font-weight:600;color:var(--mut);border:0;background:none;padding:8px}
+.mfoot button{color:#b3261e}
+/* agenda do celular: subabas, calendário e lista */
+.msub{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#f1ebe3;border-radius:14px;margin:2px 0 12px}
+.msub button{border:0;background:none;padding:9px 6px;border-radius:11px;font-weight:600;color:var(--mut)}
+.msub button:hover{border:0;background:none}
+.msub button.on{background:#fff;color:var(--b);box-shadow:0 4px 12px -6px rgba(22,18,15,.3)}
+.msub em{font-style:normal;margin-left:6px;background:#fbf1d6;color:#8a6414;border-radius:999px;padding:1px 7px;font-size:11px}
+.mcal{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px}
+.mcal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mcal-h b{font-size:15px}
+.mcal-h button{width:36px;height:36px;padding:0;border-radius:50%;font-size:20px;line-height:1}
+.mcal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.mcal-g>span{font-size:11px;color:var(--mut);padding:4px 0;font-weight:600}
+.mcal-g button{aspect-ratio:1;border:0;border-radius:12px;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;min-width:0}
+.mcal-g button:hover{border:0;background:#faf6f0}
+.mcal-g button.today{box-shadow:inset 0 0 0 1.5px var(--bl)}
+.mcal-g button.sel{background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;box-shadow:none}
+.mcal-g .dots{display:flex;gap:3px;height:5px}
+.mcal-g .dots u{width:5px;height:5px;border-radius:50%;display:block}
+.mcal-g .dp{background:#d59b2b}.mcal-g .dc{background:#2e7d4f}
+.mcal-g button.sel .dp,.mcal-g button.sel .dc{background:#fff}
+.dph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:16px 0 8px}
+.dph b{font-size:15px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;font-size:13px;font-weight:700;color:var(--ink)}
+.mh span{background:#f1ebe3;border-radius:999px;padding:1px 9px;font-size:12px;color:var(--mut)}
+.mh.ok{color:#2e6b43}.mh.no{color:#a3392b}.mh.att{color:#2a4f86}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.mcard.okp{border-color:var(--bl);background:linear-gradient(160deg,#f8f2ea,#fff)}
+.mch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mch b{font-size:17px}
+.mcn{font-weight:600;margin-top:6px}
+.mcs{font-size:13px;color:var(--mut);margin-top:2px}
+.mbig{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;margin:10px 0 4px;border-radius:14px}
+.mbig .ic{margin:0}
+@media(max-width:900px){.main{grid-template-columns:1fr}aside{display:none}.seg button span{display:none}}
+/* celular (até 900px): painel em tela cheia, barra inferior e agenda em destaque */
+@media(max-width:900px){
+  body{height:100dvh}
+  #app{height:100dvh;grid-template-rows:var(--bar-h,0px) minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+  .bar{height:var(--bar-h,0px);border-bottom-width:var(--bar-b,0px);overflow:hidden}
+  body.ph-edit{--bar-h:52px;--bar-b:1px}
+  body.ph-tool .pane{padding-top:58px}
+  .bar{min-width:0;overflow:hidden}
+  #stat{flex:1 1 0;width:0;min-width:0}
+  .main,aside{width:100%}
+  .mcard .row{flex-wrap:wrap}
+  .bar{padding:0 10px;gap:8px}
+  .bar{position:relative}
+  .bar #goto{flex:1;min-width:0;max-width:190px}
+  #stat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  .main{display:flex;flex-direction:column;min-height:0;grid-template-columns:none}
+  .stage{display:none;flex:0 0 46%}
+  body.ph-edit .stage{display:flex}
+  aside{display:flex;flex:1 1 auto;min-height:0;border-left:0}
+  body.ph-edit aside{flex:1 1 54%;border-top:1px solid var(--line)}
+  .tabs{display:none}
+  .pane{padding:12px 14px 116px}
+  html,body,#app{width:100%;max-width:100vw;overflow:hidden}
+  .main,aside,.pane{min-width:0;max-width:100%}
+  .pane{overflow-x:hidden}
+  .pane *{max-width:100%}
+  .fin-sum{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mtb{display:grid!important;visibility:visible!important;opacity:1!important;bottom:var(--kb,0px);z-index:60;grid-template-columns:repeat(3,1fr)}
+  .mtb button{justify-content:center;width:100%;padding:8px 0 4px}
+  .mtb button:not(.big).on{background:rgba(184,133,85,.14);color:var(--b)}
+  .mtb button:not(.big).on .ic{stroke:var(--b)}
+  .mtb button:not(.big).on span{font-weight:700}
+  #m-back{display:none;position:fixed;top:10px;left:12px;z-index:35;border:0;background:#fff;box-shadow:0 6px 18px -8px rgba(22,18,15,.35);color:var(--b);border-radius:999px;padding:9px 14px;font-weight:600;white-space:nowrap}
+  body.ph-tool #m-back{display:inline-flex}
+  .sw{position:relative;display:inline-block;width:46px;height:26px;flex:none}
+  .sw input{opacity:0;width:0;height:0}
+  .sw span{position:absolute;inset:0;background:#d8cfc4;border-radius:999px;transition:.2s}
+  .sw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s}
+  .sw input:checked + span{background:var(--b)}
+  .sw input:checked + span::after{transform:translateX(20px)}
+  .mgrid button.on{border-color:var(--b);background:#f6ebdf;color:var(--b)}
+  .mgrid button.on .ic{color:var(--b)}
+  #m-opt{display:none;position:absolute;right:12px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:linear-gradient(135deg,#b88555,#8f5f3a);color:#fff;font-size:17px;padding:0;align-items:center;justify-content:center}
+  body.ph-edit.ph-sel #m-opt{display:flex}
+  .pdesk{display:none!important}
+  html,body{position:fixed;inset:0;overflow:hidden;width:100%}
+  /* Editar: o editor vira uma folha pequena, aberta só pelo ícone */
+  body.ph-edit aside{flex:0 0 0;height:0;min-height:0;border:0;background:transparent;overflow:visible}
+  body.ph-edit .stage{flex:1 1 auto;margin-bottom:calc(var(--mtb,80px) + var(--kb,0px))}
+  body.ph-edit #p-edit{position:fixed;left:0;right:0;bottom:calc(var(--kb,0px) + 80px);z-index:45;max-height:64vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -18px 40px -22px rgba(22,18,15,.45);padding:18px 16px calc(96px + env(safe-area-inset-bottom,0px));transform:translateY(calc(100% + 140px));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  body.ph-edit.ph-open #p-edit{transform:none}
+  .seg button span{display:inline}
+  .msheet.on .msc{animation:msUp .25s ease-out}
+}
+.fin-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.fin-sum div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 8px}
+.fin-sum span{display:block;font-size:11px;color:var(--mut)}
+.fin-sum b{font-size:14px}
+.pos{color:#2e6b43}.neg{color:#a3392b}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.fform input,.fform label{display:block;width:100%}
+.fform label{font-size:12px;color:var(--mut);margin:10px 0 4px}
+.fform input{padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit}
+.bar2{height:10px;border-radius:9px;background:#f1ebe3;overflow:hidden;margin-bottom:6px}
+.bar2 i{display:block;height:100%;border-radius:9px}
+.mtitle{margin:0 0 12px;font-size:16px}
+@keyframes msUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+</style>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="ui.js"></script>
+<script src="google-sync.js"></script>
+<script src="qr.js"></script>
+<script src="comanda.js"></script>
+<script src="agenda.js"></script>
 </head>
 <body>
 
-  <div class="container">
-    <a href="index.html" class="link-view">← Voltar para o Álbum</a>
-    <h1>Painel de Gerenciamento do Álbum (Firebase)</h1>
+<div class="scr on" id="s-load"><p>Carregando…</p></div>
+<div class="scr" id="s-login">
+  <h1>Painel · Marta Andreolli</h1>
+  <p>Acesso restrito. Entre com a conta autorizada para editar o site.</p>
+  <button class="pri" id="go">Entrar com Google</button>
+  <a href="../index.html" class="hint">← voltar ao site</a>
+</div>
+<div class="scr" id="s-deny">
+  <h1>Sem acesso ao painel</h1>
+  <p>A conta <b id="denyMail"></b> está cadastrada apenas como cliente. Peça a liberação à responsável pelo site.</p>
+  <div><button id="denyOut">Sair</button> <a href="../index.html"><button>Ir para o site</button></a></div>
+</div>
 
-    <!-- Form de Adicionar -->
-    <div class="form-group">
-      <label>Selecione a Imagem (Foto):</label>
-      <input type="file" id="imageInput" accept="image/*">
-    </div>
-
-    <div class="form-group">
-      <label>Texto abaixo da Foto (Estilo bilhete vintage):</label>
-      <textarea id="textInput" placeholder="Escreva a legenda ou história desta foto..."></textarea>
-    </div>
-
-    <button id="addBtn">Adicionar Página ao Álbum</button>
-
-    <!-- Lista de Páginas -->
-    <div class="pages-list">
-      <h2>Páginas Atuais (<span id="total-count">0</span>)</h2>
-      <div id="items-container" style="margin-top: 15px;">Carregando dados...</div>
-    </div>
+<div id="app">
+  <div class="bar">
+    <strong>Painel</strong>
+    <select id="goto" title="Página do site que você está editando"><optgroup label="Página inicial"><option value="#topo">Topo</option><option value="#servicos">Serviços</option><option value="#portfolio">Portfólio</option><option value="#sobre">Sobre</option><option value="#equipe">Equipe</option><option value="#depoimentos">Clientes</option><option value="#local">Onde estamos</option></optgroup><optgroup label="Outras páginas"><option value="#agendar">Tela de agendamento</option></optgroup></select>
+    <div class="seg pdesk" id="vw" role="group" aria-label="Visualização"><i></i><button type="button" data-m="0" class="on" aria-pressed="true" title="Computador"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/></svg><span>Computador</span></button><button type="button" data-m="1" aria-pressed="false" title="Celular"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/></svg><span>Celular</span></button></div>
+    <button type="button" id="m-opt" aria-label="Opções do item selecionado">✎</button><span id="stat" class="hint"></span>
+    <span class="sp"></span>
+    <a href="../index.html" target="_blank" class="hint pdesk" style="display:flex;align-items:center;gap:5px;text-decoration:none">Ver site <svg class="ic" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M17.5 14v3.6a1.9 1.9 0 01-1.9 1.9H6.4a1.9 1.9 0 01-1.9-1.9V8.4a1.9 1.9 0 011.9-1.9H10"/></svg></a>
+    <span id="who" class="hint pdesk"></span>
+    <button id="out" class="pdesk"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4.5h4.1A1.9 1.9 0 0120 6.4v11.2a1.9 1.9 0 01-1.9 1.9H14"/><path d="M10 8l-4 4 4 4M6 12h9.5"/></svg>Sair</button>
   </div>
+  <div class="main">
+    <div class="stage"><iframe id="ifr" title="Site"></iframe></div>
+    <aside>
+      <div class="tabs" id="tabs"></div>
+      <div class="pane on" id="p-edit"></div>
+      <div class="pane" id="p-cards"></div>
+      <div class="pane" id="p-hor"></div>
+      <div class="pane" id="p-agenda"></div>
+      <div class="pane" id="p-marcar"></div>
+      <div class="pane" id="p-rev"></div>
+      <div class="pane" id="p-g"></div>
+      <div class="pane" id="p-redes"></div>
+      <div class="pane" id="p-cores"></div>
+      <div class="pane" id="p-acc"></div>
+      <div class="pane" id="p-fin"></div>
+      <div class="pane" id="p-pay"></div>
+    </aside>
+  </div>
+</div>
 
-  <!-- Script Firebase & Compilador de Imagem -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+<button type="button" id="m-back" aria-label="Voltar">‹ Voltar</button>
+<nav class="mtb" id="mtb" aria-label="Ferramentas do painel"></nav>
+<div class="msheet" id="msheet"></div>
 
-    // Configuração do Firebase
-    const firebaseConfig = {
-      apiKey: "AIzaSyA0EmT6Siq-KQG0_V9qkF6QpS5XXvAIzqQ",
-      authDomain: "virtue-4383e.firebaseapp.com",
-      databaseURL: "https://virtue-4383e-default-rtdb.firebaseio.com",
-      projectId: "virtue-4383e",
-      storageBucket: "virtue-4383e.firebasestorage.app",
-      messagingSenderId: "387369399356",
-      appId: "1:387369399356:web:a6e13e0f894ab875f13f39"
-    };
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+firebase.initializeApp(FB_CFG);
+/* URL limpa (só o domínio). O caminho fica guardado na aba para o recarregar voltar para cá (ver index.html) */
+try { sessionStorage.setItem('ma_return', location.pathname + location.search); history.replaceState(null, '', '/'); } catch (e) {}
+/* ícones e memória da tela (aba e modo de visualização sobrevivem ao recarregar) */
+const P = { pay: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9.5v5M17 9.5v5"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', tool: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', userplus: '<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.5-3.6 3-5.5 6.5-5.5M17 14v6M14 17h6"/>', pen: '<path d="M4 20l1-4.2L16.6 4.2a2 2 0 012.8 0l.4.4a2 2 0 010 2.8L8.2 19z"/><path d="M14.5 6.3l3.2 3.2"/>', grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', star: '<path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.8 1-5.9L3.5 9.8l5.9-.8z"/>', share: '<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="6" r="2.6"/><circle cx="17.5" cy="18" r="2.6"/><path d="M8.3 10.8l7-3.6M8.3 13.2l7 3.6"/>', palette: '<path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2-.9 2-1.8 0-1.4-1.2-1.6-1.2-2.8 0-1 .8-1.6 1.9-1.6H17a3.5 3.5 0 003.5-3.6C20.5 6.7 16.8 3.5 12 3.5z"/><circle cx="7.8" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.8" r="1"/>', pin: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0113 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>', key: '<circle cx="8" cy="15" r="3.8"/><path d="M10.7 12.3L19.5 3.5M16 7l2.5 2.5M13.5 9.5l2 2"/>', desk: '<rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/>', phone: '<rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/>', copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.4"/><path d="M15.5 8.5V6.4A2.4 2.4 0 0013.1 4H6.4A2.4 2.4 0 004 6.4v6.7A2.4 2.4 0 006.4 15.5h2.1"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', eyeoff: '<path d="M3.5 3.5l17 17M10.2 5.7A9.5 9.5 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.8M6.4 7.4A16 16 0 002.5 12S6 18.5 12 18.5a9.4 9.4 0 003.7-.8"/><path d="M9.9 10A2.8 2.8 0 0014 14"/>', undo: '<path d="M4.5 9.5h9a5.5 5.5 0 010 11H9"/><path d="M8.5 5.5l-4 4 4 4"/>', check: '<path d="M4.5 12.5l5 5L19.5 7"/>', print: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/>', chat: '<path d="M20.5 11.8a7.9 7.9 0 01-11.6 7L4 20.2l1.4-4.6A7.9 7.9 0 1120.5 11.8z"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', trash: '<path d="M4.5 7h15M10 7V4.8h4V7M6.6 7l.8 12.2h9.2L17.4 7M10.2 11v5M13.8 11v5"/>', up: '<path d="M6 14l6-6 6 6"/>', down: '<path d="M6 10l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M14 4.5h4.1A1.9 1.9 0 0120 6.4v11.2a1.9 1.9 0 01-1.9 1.9H14"/><path d="M10 8l-4 4 4 4M6 12h9.5"/>', ext: '<path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M17.5 14v3.6a1.9 1.9 0 01-1.9 1.9H6.4a1.9 1.9 0 01-1.9-1.9V8.4a1.9 1.9 0 011.9-1.9H10"/>' };
+const I = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
+const TABS = [['fin', 'chart', 'Financeiro'], ['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['hor', 'clock', 'Horários'], ['agenda', 'cal', 'Agenda'], ['marcar', 'userplus', 'Marcar'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['pay', 'pay', 'Pagamento'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
+$('#tabs').innerHTML = TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === 'edit' ? 'on' : ''}">${I(t[1])}<span id="t-${t[0]}">${t[2]}</span></button>`).join('');
+/* ---------- celular: barra inferior (Financeiro · Agenda · Ferramentas) ---------- */
+const MTB = [['fin', 'chart', 'Financeiro'], ['agenda', 'cal', 'Agenda'], ['tools', 'tool', 'Ferramentas']];
+const MORE = [['pay', 'pay', 'Pagamento'], ['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['hor', 'clock', 'Horários'], ['marcar', 'userplus', 'Marcar horário'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
+$('#mtb').innerHTML = MTB.map(t => t[0] === 'agenda'
+  ? `<button type="button" data-t="agenda" class="big"><span class="bigc">${I('cal')}<em id="m-ag-n"></em></span><span>Agenda</span></button>`
+  : `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('');
+$('#msheet').innerHTML = `<div class="msc" role="dialog" aria-label="Ferramentas"><i class="mgrip"></i><h3 class="mtitle">Ferramentas</h3><div class="mgrid">${MORE.map(t => `<button type="button" data-t="${t[0]}">${I(t[1])}<span>${t[2]}</span></button>`).join('')}</div><div class="mfoot"><a href="../index.html" target="_blank" rel="noopener">Ver site</a><button type="button" id="m-out">Sair</button></div></div>`;
+$('#m-back').onclick = () => tab(lastMain);
+$('#mtb').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t === 'tools') return $('#msheet').classList.toggle('on'); tab(b.dataset.t); };
+const closeMore = () => $('#msheet').classList.remove('on');
+$('#msheet').onclick = e => {
+  if (e.target.id === 'msheet') return closeMore();
+  if (e.target.id === 'm-out') return auth.signOut();
+  const b = e.target.closest('[data-t]'); if (b) { closeMore(); tab(b.dataset.t); }
+};
+const mem = { get: (k, d) => { try { const v = localStorage.getItem('pn_' + k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('pn_' + k, v); } catch (e) {} } };
+const auth = firebase.auth(), db = firebase.firestore();
+let me = '', isOwner = false, ifr = $('#ifr'), W, D, sel = null, saveT, state = { edits: {}, adds: [], vars: {}, quotes: null, instagram: '' };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+const show = id => $$('.scr').forEach(s => s.classList.toggle('on', s.id === id));
+const stat = (t, bad) => { const e = $('#stat'); e.textContent = t; e.className = 'hint ' + (bad ? 'err' : ''); };
 
-    let pagesData = [];
+/* ---------- login e permissão ---------- */
+$('#go').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => UI.alert(e.message, { kind: 'error', title: 'Não foi possível entrar' }));
+$('#out').onclick = $('#denyOut').onclick = () => auth.signOut();
+auth.onAuthStateChanged(async u => {
+  if (!u) return show('s-login');
+  const em = (u.email || '').toLowerCase();
+  isOwner = em === OWNER_EMAIL.toLowerCase() && u.emailVerified;
+  let ok = isOwner;
+  if (!ok) { try { ok = (await db.doc('admins/' + em).get()).exists; } catch (e) {} }
+  // quem entra como cliente fica registrado, mas não acessa o painel
+  db.doc('users/' + u.uid).set({ email: u.email, name: u.displayName || '', photo: u.photoURL || '', lastLogin: Date.now() }).catch(() => {});
+  if (!ok) { $('#denyMail').textContent = em; return show('s-deny'); }
+  me = em; $('#who').textContent = em;
+  show(null); $('#app').classList.add('on'); start();
+  const t0 = isPh() ? 'agenda' : mem.get('tab', 'edit'); if ($('#p-' + t0)) tab(t0);
+});
 
-    const imageInput = document.getElementById('imageInput');
-    const textInput = document.getElementById('textInput');
-    const addBtn = document.getElementById('addBtn');
-    const itemsContainer = document.getElementById('items-container');
-    const totalCount = document.getElementById('total-count');
+/* ---------- carregar conteúdo e abrir o site ---------- */
+let seenAt = 0, lastSavedAt = 0, siteStale = false;
+/* aplica o conteúdo vindo do banco (feito em outro aparelho ou aba) sem perder o que está na tela */
+function applyRemote(d) {
+  const { updatedAt, by, ...rest } = d;
+  state = Object.assign({ edits: {}, adds: [], vars: {}, quotes: null, instagram: '' }, rest);
+  state.edits = state.edits || {}; state.adds = state.adds || []; state.vars = state.vars || {};
+  seenAt = updatedAt || seenAt;
+  const cur = mem.get('tab', 'edit'), ae = document.activeElement;
+  const typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
+  if (!typing) tab(cur);
+  refreshSite();
+}
+function refreshSite() {
+  if (sel) { siteStale = true; return; }
+  siteStale = false;
+  try { ifr.contentWindow.location.reload(); } catch (e) {}
+}
+async function start() {
+  try { const s = await db.doc('site/content').get(); if (s.exists) { const d = s.data(); seenAt = d.updatedAt || 0; state = Object.assign(state, d); } } catch (e) { stat('Erro ao ler: ' + e.message, 1); }
+  state.edits = state.edits || {}; state.adds = state.adds || []; state.vars = state.vars || {};
+  let ready = false;
+  db.doc('site/content').onSnapshot(s => {
+    if (!ready) { ready = true; if (!s.exists) return; if (s.data().updatedAt === seenAt) return; }  /* primeira leitura já foi carregada acima */
+    if (!s.exists) return;
+    const d = s.data();
+    if (d.updatedAt === seenAt || d.updatedAt === lastSavedAt) return;  /* eco do próprio salvamento */
+    if (savePending) return;                            /* esta aba tem alteração pendente: não sobrescreve */
+    applyRemote(d);
+    stat('Atualizado por outro aparelho ✓');
+  }, () => {});
+  renderAgenda(); watchAgenda();
+  ifr.onload = () => {
+    W = ifr.contentWindow; D = W.document; let t = 0;
+    const iv = setInterval(() => { if (W.__cmsReady || ++t > 80) { clearInterval(iv); bind(); } }, 100);
+  };
+  ifr.src = '../index.html?admin=1';
+  renderG(); googleSync(db, false).then(r => r.ok && stat('Google atualizado ✓')).catch(e => stat(e.message, 1));
+}
 
-    // Função para Compilar/Comprimir a imagem em Base64 leve
-    function compressImageToBase64(file, maxWidth = 800, maxHeight = 800, quality = 0.75) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (event) => {
-          const img = new Image();
-          img.src = event.target.result;
-          img.onload = () => {
-            let width = img.width;
-            let height = img.height;
+/* ---------- salvar (automático, aparece no site em tempo real) ---------- */
+let savePending = false;
+async function doSave() {
+  if (!savePending) return;
+  savePending = false;
+  try {
+    const body = JSON.stringify(state); if (body.length > 900000) throw new Error('conteúdo muito grande');
+    lastSavedAt = Date.now();
+    await db.doc('site/content').set({ ...JSON.parse(body), updatedAt: lastSavedAt, by: me });
+    stat('Salvo ✓ (já no ar)');
+  } catch (e) { stat('Erro ao salvar: ' + e.message, 1); }
+}
+function save() {
+  stat('Salvando…'); clearTimeout(saveT); savePending = true;
+  saveT = setTimeout(doSave, 700);
+}
+/* se a página for fechada ou recarregada antes do prazo, grava na hora (não perde a última edição) */
+window.addEventListener('pagehide', () => { if (savePending) { clearTimeout(saveT); doSave(); } });
+window.addEventListener('beforeunload', () => { if (savePending) { clearTimeout(saveT); doSave(); } });
+const ensure = el => state.edits[el.dataset.eid] || (state.edits[el.dataset.eid] = { o: el.dataset.o });
+const rec = (el, patch) => { Object.assign(ensure(el), patch); save(); };
+const cleanHTML = el => {
+  const c = el.cloneNode(true);
+  [c, ...c.querySelectorAll('*')].forEach(x => { x.classList.remove('__sel', '__hov'); x.removeAttribute('contenteditable'); if (!x.getAttribute('class')) x.removeAttribute('class'); });
+  return c.innerHTML;
+};
+const INL = /^(A|B|I|EM|STRONG|SPAN|BR|SMALL|U|MARK|SUP|SUB|SVG|IMG)$/;
+const isLeaf = el => !/^(IMG|VIDEO|IFRAME|INPUT|SELECT|TEXTAREA|HR|BR)$/.test(el.tagName) && [...el.children].every(c => INL.test(c.tagName.toUpperCase())) && el.textContent.trim().length > 0;
 
-            if (width > height) {
-              if (width > maxWidth) {
-                height = Math.round((height * maxWidth) / width);
-                width = maxWidth;
-              }
-            } else {
-              if (height > maxHeight) {
-                width = Math.round((width * maxHeight) / height);
-                height = maxHeight;
-              }
-            }
-
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-
-            // Exporta em Base64 formato JPEG comprimido
-            const base64 = canvas.toDataURL('image/jpeg', quality);
-            resolve(base64);
-          };
-          img.onerror = (err) => reject(err);
-        };
-        reader.onerror = (err) => reject(err);
-      });
+/* ---------- edição direta no site ---------- */
+const isEditTab = () => mem.get('tab', 'edit') === 'edit';
+/* edita um texto da página do site: o texto fica editável e cada alteração vai para o item certo */
+function editText(el, onText) {
+  el._onText = onText;
+  if (!el._ed) { el._ed = true; el.addEventListener('input', () => el._onText && el._onText(el.textContent.replace(/\s+/g, ' ').trim())); }
+  el.setAttribute('contenteditable', 'true');
+  el.focus(); const r = D.createRange(); r.selectNodeContents(el); r.collapse(false); const sl = W.getSelection(); sl.removeAllRanges(); sl.addRange(r);
+  el.addEventListener('blur', () => el.removeAttribute('contenteditable'), { once: true });
+}
+function editListText(card, el) {
+  const idx = [...card.parentNode.children].indexOf(card), field = el.tagName === 'H3' ? 't' : 'd';
+  seedList('services');
+  editText(el, v => { if (state.services[idx]) { state.services[idx][field] = v; save(); } });
+}
+function editWorkText(el) {
+  const idx = W.__lbCur ? W.__lbCur() : 0, field = el.id === 'lbTitle' ? 't' : 'd';
+  seedList('works');
+  editText(el, v => { if (state.works[idx]) { state.works[idx][field] = v; save(); } });
+}
+async function upWorkPhoto(idx, img, f) {
+  try {
+    stat('Otimizando imagem…');
+    const out = await fitImage(f, { max: 1400 });
+    stat('Salvando imagem…');
+    const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+    seedList('works');
+    const prev = state.works[idx] && state.works[idx].photo; if (prev && /^fb:/.test(prev)) db.doc('imgs/' + prev.slice(3)).delete().catch(() => {});
+    if (state.works[idx]) state.works[idx].photo = 'fb:' + id;
+    img.removeAttribute('srcset'); img.setAttribute('src', out.url); save();
+    stat('Foto salva ✓');
+  } catch (e) { stat('Erro na imagem: ' + e.message, 1); UI.alert(e.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
+}
+function pickWorkPhoto(box) {
+  const img = box.querySelector('img'), idx = W.__lbCur ? W.__lbCur() : 0; if (!img) return;
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*';
+  fi.onchange = () => { const f = fi.files[0]; if (f) upWorkPhoto(idx, img, f); };
+  fi.click();
+}
+function bind() {
+  const st = D.createElement('style');
+  st.textContent = '.__hov{outline:1px dashed #b88555!important;outline-offset:2px;cursor:pointer!important}.__sel{outline:2px solid #8f5f3a!important;outline-offset:2px}[contenteditable=true]{cursor:text!important}';
+  D.head.appendChild(st);
+  let hov = null;
+  D.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[data-eid]'); if (hov) hov.classList.remove('__hov'); hov = el; if (el && el !== sel) el.classList.add('__hov'); });
+  D.addEventListener('click', e => {
+    const tg = e.target; if (!tg || !tg.closest) return;
+    if (isEditTab()) {
+      const card = tg.closest('#svcGrid .card'), lb = tg.closest('#vLb');
+      if (card && (tg.tagName === 'H3' || tg.tagName === 'P')) { e.preventDefault(); e.stopImmediatePropagation(); sel = null; editListText(card, tg); return; }
+      if (lb && (tg.id === 'lbTitle' || tg.id === 'lbDesc')) { e.preventDefault(); e.stopImmediatePropagation(); editWorkText(tg); return; }
+      if (lb && tg.closest('#lbArt')) { e.preventDefault(); e.stopImmediatePropagation(); pickWorkPhoto(tg.closest('#lbArt')); return; }
+      return; /* cards e trabalhos sem texto: o site abre normalmente (pop-up ou filtro) */
     }
+    const c = e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #teamGrid .pro'); if (!c) return; /* na aba Editar, o clique edita o que foi tocado, sem trocar de aba */
+    e.preventDefault(); e.stopImmediatePropagation();
+    openCards(c.closest('#svcGrid') ? 'services' : c.closest('#mosaic') ? 'works' : 'team', [...c.parentNode.children].indexOf(c));
+  }, true);
+  D.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #vLb')) return;
+    const el = e.target.closest && e.target.closest('[data-eid]'); if (!el) return;
+    e.preventDefault(); e.stopPropagation(); if (el !== sel) pick(el);
+  }, true);
+  D.addEventListener('submit', e => e.preventDefault(), true);
+  D.addEventListener('input', e => { const el = e.target.closest && e.target.closest('[data-eid]'); if (el && el === sel) rec(el, { h: cleanHTML(el) }); });
+  renderInsp(); renderRev(); renderRedes(); renderCores();
+  const syncGoto = () => { const h = W.location.hash || '#topo'; if ([...$('#goto').options].some(o => o.value === h)) $('#goto').value = h; };
+  W.addEventListener('hashchange', syncGoto); syncGoto();
+}
+function pick(el) {
+  if (sel) { sel.removeAttribute('contenteditable'); sel.classList.remove('__sel'); }
+  sel = el; el.classList.remove('__hov'); el.classList.add('__sel');
+  if (isLeaf(el)) { el.setAttribute('contenteditable', 'true'); el.focus(); }
+  tab('edit'); renderInsp();
+  if (isPh() && el.tagName === 'IMG') { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.onchange = () => { const f = fi.files[0]; if (f) upImage(el, f); }; fi.click(); }
+}
+function setCss(prop, val) {
+  sel.style.setProperty(prop, val);
+  const e = ensure(sel); e.css = { ...(e.css || {}) };
+  if (val === '') delete e.css[prop]; else e.css[prop] = val; save();
+}
+/* Reduz a imagem automaticamente (lado maior limitado, WebP/JPEG comprimido até caber no limite) e devolve data URL base64. */
+async function fitImage(file, o) {
+  o = o || {}; const max = o.max || 1200, limit = o.limit || 320000;
+  if (!/^image\//.test(file.type)) throw new Error('o arquivo escolhido não é uma imagem');
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('não consegui abrir essa imagem')); im.src = URL.createObjectURL(file); }); }
+  const sw = bmp.naturalWidth || bmp.width, sh = bmp.naturalHeight || bmp.height;
+  let sx = 0, sy = 0, cw = sw, ch = sh;
+  if (o.square) { const q = Math.min(sw, sh); sx = (sw - q) / 2; sy = (sh - q) / 2; cw = ch = q; }
+  let k = Math.min(1, max / Math.max(cw, ch)), q = o.q || 0.82, mime = 'image/webp', url = '', w, h;
+  const probe = document.createElement('canvas'); probe.width = probe.height = 1;
+  if (!probe.toDataURL('image/webp').startsWith('data:image/webp')) mime = 'image/jpeg';
+  for (let i = 0; i < 14; i++) {
+    w = Math.max(1, Math.round(cw * k)); h = Math.max(1, Math.round(ch * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    if (mime === 'image/jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+    g.imageSmoothingQuality = 'high'; g.drawImage(bmp, sx, sy, cw, ch, 0, 0, w, h);
+    url = c.toDataURL(mime, q);
+    if (url.length <= limit) break;
+    if (q > 0.62) q -= 0.1; else k *= 0.85;
+  }
+  if (bmp.close) bmp.close();
+  if (url.length > 900000) throw new Error('a imagem continua grande demais mesmo reduzida');
+  return { url, w, h };
+}
+async function upImage(im, f) {
+  try {
+    stat('Otimizando imagem…');
+    const box = im.getBoundingClientRect(), want = Math.min(1600, Math.max(700, Math.round(Math.max(box.width, box.height) * 2) || 1200));
+    const out = await fitImage(f, { max: want });
+    stat('Salvando imagem…');
+    const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+    const prev = (state.edits[im.dataset.eid] || {}).src; if (prev && prev.startsWith('fb:')) db.doc('imgs/' + prev.slice(3)).delete().catch(() => {});
+    im.removeAttribute('srcset'); im.setAttribute('src', out.url); rec(im, { src: 'fb:' + id });
+    stat('Imagem salva ✓ (' + out.w + '×' + out.h + ', ' + Math.round(out.url.length * 0.75 / 1024) + ' KB)'); renderInsp();
+  } catch (e) { stat('Erro na imagem: ' + e.message, 1); UI.alert(e.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
+}
+function renderInsp() {
+  const p = $('#p-edit');
+  document.body.classList.toggle('ph-sel', !!sel);
+  if (!sel && siteStale) setTimeout(refreshSite, 300);
+  if (!sel) document.body.classList.remove('ph-open');
+  if (!sel) { p.innerHTML = '<p class="hint">Clique em qualquer texto, imagem ou botão do site, à esquerda, para editar. As alterações são salvas sozinhas e aparecem no site na hora.</p><p class="hint">Para editar a tela de agendamento (login, dados, calendário, resumo), escolha <b>Tela de agendamento</b> na lista do topo.</p>'; return; }
+  const e = state.edits[sel.dataset.eid] || {}, cs = W.getComputedStyle(sel);
+  const a = sel.closest('a[data-eid]'), imgs = sel.tagName === 'IMG' ? [sel] : [...sel.querySelectorAll('img[data-eid]')];
+  const hex = c => { const m = c.match(/[\d.]+/g); return (!m || (m.length > 3 && +m[3] === 0)) ? null : '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join(''); };
+  const isClone = sel.dataset.eid[0] === 'a';
+  p.innerHTML = `<div class="hint"><b>&lt;${sel.tagName.toLowerCase()}&gt;</b> ${isLeaf(sel) ? '· digite direto no site para mudar o texto' : '· bloco: clique no texto dentro dele para editar'}</div>`
+    + (a ? `<label>Link</label><input id="i-href" value="${esc(a.getAttribute('href') || '')}">` : '')
+    + imgs.map((im, i) => `<div class="card"><div class="row"><img src="${esc(im.currentSrc || im.src)}" style="max-width:64px;max-height:46px;object-fit:cover;flex:0 0 auto"><div><label>Imagem (link)</label><input data-img="${i}" value="${esc(/^data:/.test(im.getAttribute('src') || '') ? '' : (im.getAttribute('src') || ''))}" placeholder="imagem enviada do computador"></div></div><label>…ou enviar do computador</label><input type="file" accept="image/*" data-up="${i}"><div class="hint">O tamanho é ajustado automaticamente e a imagem fica salva no Firebase, junto com os textos.</div></div>`).join('')
+    + `<div class="row"><div><label>Cor do texto</label><input type="color" id="i-c" value="${hex(cs.color) || '#000000'}"></div><div><label>Cor de fundo</label><input type="color" id="i-bg" value="${hex(cs.backgroundColor) || '#ffffff'}"></div><div><label>Tamanho (px)</label><input type="number" id="i-fs" value="${parseInt(cs.fontSize)}"></div></div>`
+    + `<label>Alinhamento</label><select id="i-al"><option value="">—</option><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select>`
+    + `<div class="row" style="margin-top:14px"><button id="b-dup">${I('copy')}Duplicar</button>${!isClone && e.hide ? `<button id="b-x">${I('eye')}Restaurar</button>` : `<button id="b-x" class="dng">${I('trash')}Excluir</button>`}</div>`
+    + `<div class="row" style="margin-top:8px"><button id="b-rev">${I('undo')}Reverter este item</button></div>`;
+  const $p = s => $(s, p);
+  if (a) $p('#i-href').onchange = ev => { a.setAttribute('href', ev.target.value); rec(a, { href: ev.target.value }); };
+  $$('[data-img]', p).forEach(inp => inp.onchange = () => { const im = imgs[inp.dataset.img]; im.removeAttribute('srcset'); im.setAttribute('src', inp.value); rec(im, { src: inp.value }); });
+  $$('[data-up]', p).forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (f) upImage(imgs[inp.dataset.up], f); });
+  $p('#i-c').oninput = ev => setCss('color', ev.target.value);
+  $p('#i-bg').oninput = ev => setCss('background-color', ev.target.value);
+  $p('#i-fs').onchange = ev => setCss('font-size', ev.target.value ? ev.target.value + 'px' : '');
+  $p('#i-al').onchange = ev => setCss('text-align', ev.target.value);
+  $p('#b-rev').onclick = () => { delete state.edits[sel.dataset.eid]; save(); sel = null; renderInsp(); setTimeout(() => ifr.contentWindow.location.reload(), 900); };
+  $p('#b-dup').onclick = () => {
+    const c = sel.cloneNode(true), stamp = 'a' + Date.now().toString(36); let k = 0;
+    [c, ...c.querySelectorAll('*')].forEach(x => { x.classList.remove('__sel', '__hov'); x.removeAttribute('contenteditable'); if (x.dataset && x.dataset.eid) x.dataset.eid = stamp + '.' + (k++); });
+    sel.after(c); state.adds.push({ id: stamp, after: sel.dataset.eid, html: c.outerHTML }); save(); pick(c);
+  };
+  $p('#b-x').onclick = async () => {
+    if (isClone) {
+      if (!await UI.confirm('Esta cópia será removida do site.', { title: 'Excluir cópia?', ok: 'Excluir', cancel: 'Manter', danger: true })) return;
+      const pre = sel.dataset.eid.split('.')[0]; state.adds = state.adds.filter(x => x.id !== pre);
+      Object.keys(state.edits).forEach(k => { if (k.startsWith(pre + '.')) delete state.edits[k]; });
+      sel.remove(); sel = null; save(); renderInsp();
+    } else if (e.hide) { rec(sel, { hide: false }); sel.style.opacity = ''; renderInsp(); }
+    else {
+      if (!await UI.confirm('O item sai do site. Para trazê-lo de volta, clique nele aqui no painel e use “Restaurar”.', { title: 'Excluir este item?', ok: 'Excluir', cancel: 'Manter', danger: true })) return;
+      rec(sel, { hide: true }); sel.style.opacity = '.3'; renderInsp();
+    }
+  };
+  const al = $p('#i-al'); al.value = (e.css || {})['text-align'] || '';
+}
 
-    // Ouve as páginas em tempo real do Firebase
-    const albumRef = ref(db, 'album_pages');
-    onValue(albumRef, (snapshot) => {
-      const data = snapshot.val();
-      pagesData = [];
-      if (data) {
-        Object.keys(data).forEach(key => {
-          pagesData.push({ id: key, ...data[key] });
-        });
+/* ---------- abas ---------- */
+let lastMain = 'agenda';
+function tab(t) { mem.set('tab', t); if (['fin', 'agenda'].includes(t)) lastMain = t; document.body.classList.toggle('ph-tool', !['fin', 'agenda', 'edit'].includes(t)); document.body.classList.remove('ph-open'); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'tools' && !['fin', 'agenda'].includes(t)))); document.body.classList.toggle('ph-edit', t === 'edit'); $$('#msheet [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'fin') renderFin(); if (t === 'pay') renderPay(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
+$('#goto').onchange = e => {
+  if (!W) return; const v = e.target.value;
+  if (W.location.hash === v) { const el = D.getElementById(v.slice(1)); if (el) el.scrollIntoView(); } else W.location.hash = v;
+};
+/* Computador: o site é desenhado em 1280px reais e reduzido para caber (fica igual ao que se vê no PC). Celular: 390px. */
+const isPh = () => matchMedia('(max-width:900px)').matches;
+let mobile = false;
+function fitStage() {
+  const st = $('.stage'), w = st.clientWidth, h = st.clientHeight;
+  if (!w || !h) return;
+  if (mobile || isPh()) { ifr.style.cssText = 'width:' + Math.min(390, w) + 'px;height:' + h + 'px;transform:none;flex:none;margin:0 auto'; return; }
+  const DW = 1280, k = Math.min(1, w / DW);
+  ifr.style.cssText = 'width:' + DW + 'px;height:' + (h / k) + 'px;transform:scale(' + k + ');transform-origin:top left;flex:none;margin:0 auto';
+}
+function setMode(m) {
+  mobile = m; mem.set('mobile', m ? '1' : '0'); $('#vw').classList.toggle('m', m);
+  $$('#vw button').forEach(b => { const on = (b.dataset.m === '1') === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  fitStage();
+}
+$('#vw').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m === '1'); };
+setMode(mem.get('mobile', '0') === '1');
+window.addEventListener('resize', fitStage); fitStage();
+if (window.ResizeObserver) new ResizeObserver(fitStage).observe($('.stage'));
+
+
+/* ---------- cards: serviços, portfólio e equipe (adicionar, excluir, reordenar) ---------- */
+const KN = { services: ['Serviços', 'serviço'], works: ['Portfólio', 'trabalho'], team: ['Equipe', 'profissional'] }, KO = ['services', 'works', 'team'];
+let ck = mem.get('ck', 'services');
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const txt = el => (el ? el.textContent.trim() : '');
+const SVC_IC = ['tesoura', 'cor', 'unha', 'make', 'flor', 'noiva', 'brilho', 'coracao', 'folha', 'pente'];
+const icoSvg = n => { const sym = D && D.getElementById('i-' + n); return '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true">' + (sym ? sym.innerHTML : '') + '</svg>'; };
+function photoOf(root) {
+  const im = root.querySelector('img.pic'); if (!im) return '';
+  const ed = im.dataset.eid && state.edits[im.dataset.eid]; if (ed && ed.src) return ed.src;
+  const a = im.getAttribute('src') || ''; return /^data:/.test(a) ? '' : a;
+}
+/* primeira vez: monta a lista a partir do que o site mostra hoje (já com as suas edições) */
+function seedList(k) {
+  if (Array.isArray(state[k])) return;
+  const Bn = W.__lists.builtin;
+  if (k === 'services') state.services = JSON.parse(JSON.stringify(Bn.services || []));
+  else if (k === 'works') state.works = $$('#mosaic .tile', D).map((t, i) => { const b = Bn.works[i] || {}; return { id: b.id || uid('w'), cat: t.dataset.cat || '', lines: (t.dataset.svcs || '').split(' ').filter(Boolean).map(id => ({ svc: id, n: '', p: ((Bn.services || []).find(x => x.id === id) || {}).p || '' })), t: txt(t.querySelector('.over b')), d: b.d || '', who: b.who || '', time: b.time || '', cls: b.cls || '', pal: b.pal || 0, svc: '', photo: photoOf(t) }; });
+  else state.team = $$('#teamGrid .pro', D).map((t, i) => ({ n: txt(t.querySelector('b')), r: txt(t.querySelector('span')), pal: (Bn.team[i] || {}).pal || 0, photo: photoOf(t) }));
+}
+const svcList = () => Array.isArray(state.services) ? state.services : ((W && W.__lists && W.__lists.builtin.services) || []);
+const GUESS = { Cabelo: 'corte', 'Coloração': 'cor', Unhas: 'unhas', Maquiagem: 'make', 'Estética': 'este' };
+const svcOfWork = it => { const sv = svcList(); if (it.svc && sv.some(x => x.id === it.svc)) return it.svc; const g = GUESS[it.cat]; return sv.some(x => x.id === g) ? g : ''; };
+const derivedLines = it => { const s = svcOfWork(it); return s ? [{ svc: s, n: '', p: (svcList().find(x => x.id === s) || {}).p || '' }] : []; };
+const ensureLines = it => { if (!Array.isArray(it.lines) || !it.lines.length) it.lines = derivedLines(it).length ? derivedLines(it) : [{ svc: '', n: '', p: '' }]; return it.lines; };
+const linesHTML = (it, sv) => `<label>Serviços e valores deste trabalho</label><p class="hint" style="margin:0 0 6px">No site aparece só a imagem. Ao tocar, a cliente vê cada serviço com o valor e agenda.</p>`
+  + ensureLines(it).map((l, j) => `<div class="card ln" data-j="${j}" style="margin:6px 0;padding:8px"><div class="row"><select data-l="svc"><option value="">Escolha o serviço</option>${sv.map(x => `<option value="${esc(x.id)}" ${l.svc === x.id ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select><button class="sq dng" data-ldel title="Remover" style="flex:0 0 auto">${I('trash')}</button></div><div class="row" style="margin-top:6px"><input data-l="n" value="${esc(l.n || '')}" placeholder="O que é (ex.: Corte feminino)"><input data-l="p" value="${esc(l.p || '')}" placeholder="R$ 120" style="flex:0 0 38%"></div><input data-l="dur" value="${esc(l.dur || '')}" placeholder="Duração deste item (ex.: 1h30)" style="margin-top:6px"></div>`).join('')
+  + `<button type="button" class="addb" data-ladd style="margin:6px 0 4px">${I('plus')}Adicionar serviço</button>`;
+const applyKind = k => { if (W && W.__cms) W.__cms.applyLists({ [k]: state[k] }); };
+const changed = k => { save(); applyKind(k); };
+const fld = (lab, key, v, ph, list) => `<label>${lab}</label><input data-k="${key}" value="${esc(v)}" placeholder="${esc(ph || '')}"${list ? ' list="' + list + '"' : ''}>`;
+function photoBox(it) {
+  const ph = it.photo || '', own = /^fb:/.test(ph);
+  return `<label>Foto</label><div class="row" style="align-items:center"><img class="th" data-th="${esc(ph)}" alt="" style="flex:0 0 64px"><div><input data-k="photo" value="${own ? '' : esc(ph)}" placeholder="${own ? 'foto enviada do computador' : 'link da imagem'}"><input type="file" accept="image/*" data-up style="margin-top:6px"></div></div>`;
+}
+function itemHTML(k, it, i, n) {
+  const mv = `<span class="mv"><button class="sq" data-mv="-1" title="Subir" ${i === 0 ? 'disabled' : ''}>${I('up')}</button><button class="sq" data-mv="1" title="Descer" ${i === n - 1 ? 'disabled' : ''}>${I('down')}</button><button class="sq dng" data-del title="Excluir">${I('trash')}</button></span>`;
+  let body = '', title = '';
+  if (k === 'services') {
+    title = it.t;
+    body = fld('Nome', 't', it.t) + `<div class="row"><div>${fld('Valor', 'p', it.p || '', 'ex.: a partir de R$ 120')}</div><div>${fld('Duração', 'dur', it.dur || '', 'ex.: 1h30, 45 min')}</div></div>`
+      + `<label>O que inclui (um item por linha)</label><textarea data-k="inc" rows="4" placeholder="Corte&#10;Escova&#10;Finalização">${esc(Array.isArray(it.inc) ? it.inc.join('\n') : (it.inc || ''))}</textarea>`
+      + `<label>Descrição (aparece só se a lista acima estiver vazia)</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
+      + photoBox(it) + `<p class="hint">No site o card mostra foto, nome, a lista, o valor e a duração. A cliente marca os serviços e vê o total na hora.</p>`
+      + `<label>Ícone</label><div class="icp">${SVC_IC.map(n => `<button type="button" class="${it.ic === n ? 'on' : ''}" data-ic="${n}" title="${n}">${icoSvg(n)}</button>`).join('')}</div>`;
+  } else if (k === 'works') {
+    title = it.t;
+    const sv = svcList();
+    body = fld('Título', 't', it.t) + `<label>Descrição</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
+      + `<div class="row"><div>${fld('Profissional', 'who', it.who)}</div><div>${fld('Duração (usada na agenda)', 'time', it.time, '1h30')}</div></div>`
+      + `<div class="row"><div><label>Tamanho no mosaico</label><select data-k="cls">${[['', 'Normal'], ['tall', 'Alto'], ['wide', 'Largo']].map(o => `<option value="${o[0]}" ${(it.cls || '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>`
+      + linesHTML(it, sv) + photoBox(it);
+  } else {
+    title = it.n;
+    body = fld('Nome', 'n', it.n) + fld('Função', 'r', it.r, 'Colorista') + photoBox(it);
+  }
+  return `<div class="card it" data-i="${i}"><div class="ith"><b>${esc(title || 'Sem nome')}</b>${mv}</div>${body}</div>`;
+}
+function renderCards(focus) {
+  const p = $('#p-cards');
+  if (!W || !W.__lists) { p.innerHTML = '<p class="hint">Carregando o site…</p>'; return; }
+  seedList(ck); const L = state[ck];
+  p.innerHTML = `<div class="seg seg3" style="--k:${KO.indexOf(ck)}"><i></i>${KO.map(k => `<button type="button" data-k2="${k}" class="${k === ck ? 'on' : ''}">${KN[k][0]}</button>`).join('')}</div>`
+    + `<p class="hint">Tudo que você muda aqui aparece no site na hora. Você também pode clicar num card dentro do site, à esquerda, para vir direto até ele.</p>`
+    + L.map((it, i) => itemHTML(ck, it, i, L.length)).join('')
+    + `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`;
+  $$('[data-th]', p).forEach(im => { const v = im.dataset.th; if (!v) return; if (/^fb:/.test(v)) W.__cms.getImg(v.slice(3)).then(d => { if (d) im.src = d; }); else im.src = v; });
+  if (focus != null) { const el = $$('.it', p)[focus]; if (el) { if (isPh()) p.scrollTo({ top: p.scrollTop + el.getBoundingClientRect().top - p.getBoundingClientRect().top - 90, behavior: 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
+}
+function openCards(k, i) { ck = k; mem.set('ck', k); tab('cards'); renderCards(i); }
+$('#p-cards').addEventListener('click', async e => {
+  const L = state[ck]; const s3 = e.target.closest('[data-k2]');
+  if (s3) { ck = s3.dataset.k2; mem.set('ck', ck); return renderCards(); }
+  if (!L) return;
+  if (e.target.closest('#c-add')) {
+    const n = L.length;
+    L.push(ck === 'services' ? { id: uid('s'), ic: 'brilho', t: 'Novo serviço', d: '', inc: 'Item 1\nItem 2\nItem 3', p: 'a partir de R$ 100', dur: '', photo: '' }
+      : ck === 'works' ? { id: uid('w'), cat: '', t: 'Novo trabalho', d: 'Conte o que foi feito.', who: '', time: '', cls: '', pal: n % 9, svc: '', photo: '', lines: [{ svc: (svcList()[0] || {}).id || '', n: '', p: '' }] }
+      : { n: 'Novo nome', r: 'Função', pal: n % 9, photo: '' });
+    changed(ck); return renderCards(n);
+  }
+  const la = e.target.closest('[data-ladd]'), ld = e.target.closest('[data-ldel]');
+  if (la || ld) {
+    const c0 = e.target.closest('.it'), it0 = L[+c0.dataset.i]; ensureLines(it0);
+    if (la) it0.lines.push({ svc: '', n: '', p: '' }); else it0.lines.splice(+e.target.closest('.ln').dataset.j, 1);
+    changed(ck); return renderCards(+c0.dataset.i);
+  }
+  const card = e.target.closest('.it'); if (!card) return; const i = +card.dataset.i, it = L[i];
+  const mv = e.target.closest('[data-mv]'), del = e.target.closest('[data-del]'), ic = e.target.closest('[data-ic]');
+  if (mv) { const j = i + +mv.dataset.mv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; changed(ck); renderCards(j); }
+  else if (del) {
+    const nome = it.t || it.n || 'este item';
+    if (!await UI.confirm('“' + nome + '” sai do site' + (ck === 'services' ? ' e deixa de aparecer no agendamento' : '') + '.', { title: 'Excluir ' + KN[ck][1] + '?', ok: 'Excluir', cancel: 'Manter', danger: true })) return;
+    if (/^fb:/.test(it.photo || '')) db.doc('imgs/' + it.photo.slice(3)).delete().catch(() => {});
+    L.splice(i, 1); changed(ck); renderCards();
+  } else if (ic) { it.ic = ic.dataset.ic; changed(ck); $$('[data-ic]', card).forEach(b => b.classList.toggle('on', b === ic)); }
+});
+$('#p-cards').addEventListener('input', e => {
+  const lk = e.target.dataset.l;
+  if (lk) { const c0 = e.target.closest('.it'), ln = e.target.closest('.ln'); if (!c0 || !ln) return; ensureLines(state[ck][+c0.dataset.i])[+ln.dataset.j][lk] = e.target.value; return changed(ck); }
+  const k = e.target.dataset.k, card = e.target.closest('.it'); if (!k || !card) return;
+  const it = state[ck][+card.dataset.i]; it[k] = e.target.value;
+  if (k === 'photo') { const th = $('.th', card); th.dataset.th = it.photo; if (it.photo) th.src = it.photo; }
+  if (k === 't' || k === 'n') $('.ith b', card).textContent = e.target.value || 'Sem nome';
+  changed(ck);
+});
+$('#p-cards').addEventListener('change', async e => {
+  if (!e.target.hasAttribute('data-up') || !e.target.files[0]) return;
+  const card = e.target.closest('.it'), i = +card.dataset.i, it = state[ck][i];
+  try {
+    stat('Otimizando imagem…');
+    const out = await fitImage(e.target.files[0], { max: ck === 'team' ? 800 : 1200 });
+    const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+    if (/^fb:/.test(it.photo || '')) db.doc('imgs/' + it.photo.slice(3)).delete().catch(() => {});
+    it.photo = 'fb:' + id; changed(ck); stat('Imagem salva ✓'); renderCards(i);
+  } catch (er) { stat('Erro na imagem: ' + er.message, 1); UI.alert(er.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
+});
+
+/* ---------- avaliações (modo manual: usado quando a API do Google está desligada) ---------- */
+function renderRev() {
+  const p = $('#p-rev');
+  if (state.quotes == null) state.quotes = JSON.parse(JSON.stringify((W.__cms && W.__cms.builtin) || []));
+  p.innerHTML = '<p class="hint">Estas avaliações aparecem no site quando a API do Google está <b>desligada</b>. Com ela ligada, o site mostra as avaliações vindas do Google.</p>'
+    + state.quotes.map((q, i) => `<div class="card" data-i="${i}"><label>Nome</label><input data-k="n" value="${esc(q.n)}"><label>Texto</label><textarea data-k="t" rows="3">${esc(q.t)}</textarea><div class="row"><div><label>Estrelas</label><select data-k="s">${[5, 4, 3, 2, 1].map(n => `<option ${((q.s || 5) === n) ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div><label>Foto (link)</label><input data-k="photo" value="${esc(q.photo && q.photo.length < 300 ? q.photo : '')}" placeholder="opcional"><input type="file" accept="image/*" data-rvup style="margin-top:6px"></div></div><label>Resposta do proprietário</label><input data-k="reply" value="${esc(q.reply || '')}"><button class="dng" data-del style="margin-top:8px">Remover</button></div>`).join('')
+    + '<button id="rv-add" class="pri">+ Adicionar avaliação</button>';
+  p.oninput = e => {
+    const k = e.target.dataset.k, c = e.target.closest('.card'); if (!k || !c) return;
+    const q = state.quotes[c.dataset.i]; q[k] = k === 's' ? +e.target.value : e.target.value;
+    if (k === 'photo' && !e.target.value) delete q.photo; save(); W.__cms.renderQuotes(state.quotes);
+  };
+  p.onchange = async e => {
+    if (!e.target.hasAttribute('data-rvup') || !e.target.files[0]) return;
+    const i = e.target.closest('.card').dataset.i;
+    try { const o = await fitImage(e.target.files[0], { max: 160, square: true, limit: 24000, q: 0.8 }); state.quotes[i].photo = o.url; save(); renderRev(); W.__cms.renderQuotes(state.quotes); }
+    catch (er) { UI.alert(er.message, { kind: 'error', title: 'Não foi possível usar essa foto' }); }
+  };
+  p.onclick = e => {
+    if (e.target.id === 'rv-add') { state.quotes.push({ n: '', t: '', r: 'Avaliação no Google', s: 5 }); save(); renderRev(); }
+    if (e.target.dataset.del !== undefined) { state.quotes.splice(e.target.closest('.card').dataset.i, 1); save(); renderRev(); W.__cms.renderQuotes(state.quotes.length ? state.quotes : W.__cms.builtin); }
+  };
+}
+
+/* ---------- Google (Places API) ---------- */
+async function renderG() {
+  const p = $('#p-g'); let g = {}, d = {};
+  try { const s = await db.doc('site/google').get(); if (s.exists) g = s.data(); const s2 = await db.doc('site/gdata').get(); if (s2.exists) d = s2.data(); } catch (e) {}
+  const dt = d.data || {};
+  p.innerHTML = `<div class="tg"><input type="checkbox" id="g-on" ${g.enabled ? 'checked' : ''}><b>Puxar dados do Google automaticamente</b></div>
+  <p class="hint"><b>Ligado:</b> endereço, telefone, horários, nota, total e avaliações vêm do Google e se atualizam sozinhos. <b>Desligado:</b> vale o que você edita e adiciona aqui.</p>
+  <label>Chave da API (Places API New)</label><input type="password" id="g-key" value="${esc(g.apiKey || '')}" placeholder="cole a chave aqui" autocomplete="off">
+  <label>Place ID do studio</label><input id="g-pid" value="${esc(g.placeId || 'ChIJBypk_sn1xZQR-dT_t1FSzK0')}">
+  <label>Atualizar a cada</label><select id="g-ev">${[[24, '1 dia (recomendado)'], [48, '2 dias'], [72, '3 dias'], [168, '7 dias']].map(o => `<option value="${o[0]}" ${(g.everyHours || 24) === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
+  <div class="row" style="margin-top:12px"><button class="pri" id="g-save">Salvar</button><button id="g-now">Atualizar agora</button></div>
+  <p id="g-msg" class="hint"></p>
+  <div class="card"><b>Última leitura</b><div class="hint">${d.fetchedAt ? new Date(d.fetchedAt).toLocaleString('pt-BR') + ' · ' + (d.calls || 0) + ' consulta(s) neste mês' : 'ainda não houve leitura'}</div>
+  ${dt.address ? `<div class="hint" style="margin-top:6px">${esc(dt.name)}<br>${esc(dt.address)}<br>${esc(dt.phone)}<br>Nota ${dt.rating} · ${dt.count} avaliações · ${(dt.reviews || []).length} textos</div>` : ''}</div>
+  <h3>Como pegar a chave (grátis)</h3>
+  <ol class="hint" style="padding-left:18px;margin:0">
+    <li>Acesse console.cloud.google.com e use o projeto do Firebase (ou crie um). Ative o faturamento: pede cartão, mas o uso aqui cabe na cota gratuita.</li>
+    <li>Em “APIs e serviços”, ative a <b>Places API (New)</b>.</li>
+    <li>Em “Credenciais”, crie uma chave de API e restrinja: só a Places API (New) e só os endereços do seu site (referenciadores HTTP).</li>
+    <li>Cole a chave acima e ligue o botão.</li>
+  </ol>
+  <p class="hint">A chave fica guardada só para administradores; visitantes nunca a recebem. O site consulta o Google no máximo no intervalo escolhido (≈30 vezes/mês no padrão) e para sozinho em 900 consultas/mês, para você nunca sair da cota gratuita (confira os limites atuais no console do Google).</p>
+  <p class="hint">A atualização roda quando um administrador abre este painel ou o site logado.</p>`;
+  const msg = (t, bad) => { const m = $('#g-msg'); m.textContent = t; m.className = 'hint ' + (bad ? 'err' : 'ok'); };
+  const saveCfg = async () => {
+    const cfg = { enabled: $('#g-on').checked, apiKey: $('#g-key').value.trim(), placeId: $('#g-pid').value.trim(), everyHours: +$('#g-ev').value, updatedAt: Date.now() };
+    await db.doc('site/google').set(cfg); await db.doc('site/gdata').set({ enabled: cfg.enabled }, { merge: true }); return cfg;
+  };
+  $('#g-save').onclick = async () => {
+    try { const c = await saveCfg(); msg('Configuração salva.'); if (c.enabled && c.apiKey) { await googleSync(db, true); msg('Salvo e dados do Google carregados ✓'); renderG(); } } catch (e) { msg(e.message, 1); }
+  };
+  $('#g-now').onclick = async () => { try { await saveCfg(); msg('Buscando…'); await googleSync(db, true); msg('Atualizado ✓'); renderG(); } catch (e) { msg(e.message, 1); } };
+}
+
+/* ---------- cores do site ---------- */
+function rootVars() {
+  const out = {};
+  for (const ss of D.styleSheets) { try { for (const r of ss.cssRules) if (r.selectorText === ':root') for (const p of r.style) if (p.startsWith('--')) { let v = r.style.getPropertyValue(p).trim(); if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) { if (v.length === 4) v = '#' + [...v.slice(1)].map(c => c + c).join(''); out[p] = v; } } } catch (e) {} }
+  return out;
+}
+function renderCores() {
+  const p = $('#p-cores'), vars = rootVars();
+  p.innerHTML = `<p class="hint" style="margin-top:0">Mude as cores do site inteiro; o resultado aparece na hora.</p>${Object.keys(vars).map(k => `<div class="row" style="margin-bottom:6px"><span class="hint" style="flex:1">${k}</span><input type="color" data-v="${k}" value="${state.vars[k] || vars[k]}" style="flex:0 0 70px"></div>`).join('') || '<p class="hint">Nenhuma cor simples encontrada.</p>'}
+  <button id="rs" style="margin-top:8px">Restaurar cores originais</button>`;
+  p.oninput = e => { const k = e.target.dataset.v; if (!k) return; state.vars[k] = e.target.value; D.documentElement.style.setProperty(k, e.target.value); save(); };
+  $('#rs', p).onclick = () => { Object.keys(state.vars).forEach(k => D.documentElement.style.removeProperty(k)); state.vars = {}; save(); renderCores(); };
+}
+
+/* ---------- redes: Instagram (@) e ícones das redes sociais ---------- */
+function renderRedes() {
+  const p = $('#p-redes');
+  p.innerHTML = `<label style="margin-top:0">Instagram (somente o @)</label><input id="ig" value="${esc(state.instagram || '')}" placeholder="@seuperfil"><p class="hint">Aparece como link “Instagram” no rodapé do site.</p>
+  <h3>Redes sociais</h3><p class="hint">Aparecem no rodapé do site, só como ícone clicável.</p><div id="soc-box"></div>`;
+  drawSoc();
+  $('#ig', p).oninput = e => { state.instagram = e.target.value; save(); const u = state.instagram.replace(/^@/, '').trim(); $$('.igl', D).forEach(a => { a.style.display = u ? '' : 'none'; if (u) a.href = 'https://www.instagram.com/' + u + '/'; }); };
+}
+
+/* ---------- redes sociais ---------- */
+const SOC_PH = { instagram: '@seuperfil', whatsapp: '(15) 99999-9999', facebook: 'link da página', tiktok: '@seuperfil', youtube: 'link do canal', linkedin: 'link do perfil', pinterest: 'link do perfil', x: '@seuperfil', telegram: '@seuperfil', email: 'contato@email.com', site: 'www.seusite.com.br' };
+function drawSoc() {
+  const box = $('#soc-box'); if (!box || !W || !W.__cms) return;
+  const SO = W.__cms.SOC, L = state.socials = state.socials || [];
+  const ic = t => '<svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px">' + SO[t][1] + '</svg>';
+  box.innerHTML = L.map((x, i) => `<div class="card it" data-i="${i}"><div class="row" style="align-items:center"><span style="flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#f1ebe3;color:var(--b)">${ic(x.t)}</span>`
+    + `<select data-k="t" style="flex:1.2">${Object.keys(SO).map(k => `<option value="${k}" ${k === x.t ? 'selected' : ''}>${SO[k][0]}</option>`).join('')}</select>`
+    + `<span class="mv" style="flex:0 0 auto"><button class="sq" data-mv="-1" ${i === 0 ? 'disabled' : ''}>${I('up')}</button><button class="sq" data-mv="1" ${i === L.length - 1 ? 'disabled' : ''}>${I('down')}</button><button class="sq dng" data-del>${I('trash')}</button></span></div>`
+    + `<input data-k="u" value="${esc(x.u)}" placeholder="${esc(SOC_PH[x.t] || '')}" style="margin-top:8px"></div>`).join('')
+    + `<button class="addb" id="soc-add">${I('plus')}Adicionar rede social</button>`;
+}
+const socSave = () => { save(); if (W && W.__cms) W.__cms.renderSocials(state.socials); };
+document.addEventListener('click', async e => {
+  const box = e.target.closest && e.target.closest('#soc-box'); if (!box) return;
+  const L = state.socials;
+  if (e.target.closest('#soc-add')) { const used = L.map(x => x.t), t = Object.keys(W.__cms.SOC).find(k => !used.includes(k)) || 'instagram'; L.push({ t, u: '' }); socSave(); return drawSoc(); }
+  const card = e.target.closest('.it'); if (!card) return; const i = +card.dataset.i;
+  const mv = e.target.closest('[data-mv]'), del = e.target.closest('[data-del]');
+  if (mv) { const j = i + +mv.dataset.mv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; socSave(); drawSoc(); }
+  else if (del) {
+    if (!await UI.confirm('O ícone sai do rodapé do site.', { title: 'Remover rede social?', ok: 'Remover', cancel: 'Manter', danger: true })) return;
+    L.splice(i, 1); socSave(); drawSoc();
+  }
+});
+document.addEventListener('input', e => {
+  const card = e.target.closest && e.target.closest('#soc-box .it'); if (!card || !e.target.dataset.k) return;
+  const x = state.socials[+card.dataset.i]; x[e.target.dataset.k] = e.target.value;
+  if (e.target.dataset.k === 't') drawSoc(); socSave();
+});
+
+/* ---------- agenda: agendamentos das clientes (tempo real) ---------- */
+let BK = [], agFilter = 'pend', agUnsub = null, agErr = '';
+const pad2 = n => String(n).padStart(2, '0');
+const todayKey = () => { const t = new Date(); return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); };
+const DN = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], MN = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const fmtD = k => { const [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d); return DN[dt.getDay()] + ', ' + d + ' de ' + MN[m - 1]; };
+const slotId = b => b.date + '_' + b.t.replace(':', '');
+const confirmLink = id => new URL('../?b=' + id, location.href).href;
+const waNum = v => { const n = String(v || '').replace(/\D/g, ''); return n.length <= 11 ? '55' + n : n; };
+function watchAgenda() {
+  if (agUnsub) agUnsub();
+  agUnsub = db.collection('bookings').onSnapshot(s => {
+    agErr = ''; BK = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    fillDur();
+    const n = AG.groups(BK.filter(b => b.status === 'pendente')).length;
+    $('#t-agenda').textContent = n ? 'Agenda (' + n + ')' : 'Agenda';
+    drawAgenda(); drawMarcar(); drawMobAgenda(); drawFinBody();
+  }, e => { agErr = /permission/i.test(e.message) ? 'Sem permissão para ler os agendamentos. Publique o arquivo firestore.rules novo em Firebase → Firestore Database → Regras (botão Publicar) e recarregue esta página.' : e.message; drawAgenda(); });
+}
+function renderAgenda() {
+  if (isPh()) return renderMobAgenda();
+  const p = $('#p-agenda');
+  p.innerHTML = `<div class="card" style="margin-top:0"><label style="margin-top:0">WhatsApp que recebe as confirmações</label><input id="ag-wa" inputmode="tel" placeholder="(15) 99605-4322" value="${esc(state.whats || '')}"><div class="hint">É para este número que o botão “Confirmar por WhatsApp” da cliente abre a conversa. Em branco, usa (15) 99605-4322. Salva sozinho.</div></div>
+  <label>Mostrar</label><select id="ag-f"><option value="pend">Aguardando confirmação</option><option value="ok">Confirmados (de hoje em diante)</option><option value="att">Compareceram</option><option value="cx">Cancelados</option><option value="all">Todos</option></select>
+  <div id="ag-list"></div>
+  <p class="hint">Como funciona: a cliente reserva o horário (ele já fica bloqueado para as outras) e toca em “Confirmar por WhatsApp”. A mensagem chega no seu WhatsApp com um link: ao tocar nele, aquele agendamento é confirmado, a cliente vê “Agendamento confirmado” no site e pode imprimir a comanda. Você também pode confirmar ou cancelar por aqui.</p>`;
+  $('#ag-wa', p).oninput = e => { state.whats = e.target.value.replace(/[^\d()\s+-]/g, ''); save(); };
+  $('#ag-f', p).value = agFilter; $('#ag-f', p).onchange = e => { agFilter = e.target.value; drawAgenda(); };
+  p.onclick = agClick; drawAgenda();
+}
+function drawAgenda() {
+  const box = $('#ag-list'); if (!box) return;
+  if (agErr) { box.innerHTML = '<p class="hint err">' + esc(agErr) + '</p>'; return; }
+  const t = new Date(), tk = t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate());
+  const l = AG.groups(BK).map(g => ({ g, b: AG.merge(g) })).filter(({ b }) => agFilter === 'all' ? true : agFilter === 'pend' ? b.status === 'pendente' : agFilter === 'att' ? b.status === 'compareceu' : agFilter === 'cx' ? b.status === 'cancelado' : (b.status === 'confirmado' && b.date >= tk))
+    .sort((x, y) => (x.b.date + x.b.t) < (y.b.date + y.b.t) ? -1 : 1);
+  box.innerHTML = l.map(({ b }) => {
+    const st = b.status === 'compareceu' ? ['att', 'Compareceu'] : b.status === 'confirmado' ? ['ok', 'Confirmado'] : b.status === 'cancelado' ? ['no', 'Cancelado'] : ['', 'Em aberto'];
+    const what = b.items.length > 1
+      ? b.items.map(x => `<div><b>${esc(x.t)}</b> ${esc(x.name)}${x.price ? ' · ' + esc(x.price) : ''}</div>`).join('') + `<div style="margin-top:4px">Total: <b>${esc(b.price)}</b></div>`
+      : `${esc(b.items[0].name)}${b.price ? ' · <b>' + esc(b.price) + '</b>' : ''}`;
+    return `<div class="card" data-b="${esc(b.id)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(fmtD(b.date))} · ${esc(b.t)}</b><span class="stt ${st[0]}">${st[1]}</span></div>
+      <div style="margin-top:4px">${esc(b.nome + ' ' + b.sobrenome)}${b.items.length > 1 ? ' · ' + b.items.length + ' serviços' : ''}</div><div style="margin-top:4px">${what}</div>
+      <div class="hint">${esc(b.wa ? 'WhatsApp ' : 'Telefone ')}${esc(b.tel)} · ${b.manual ? 'marcado por você' : esc(b.email)}</div>
+      <div class="row wrap" style="margin-top:8px">${b.status === 'pendente' ? '<button class="pri" data-a="ok">' + I('check') + 'Confirmar</button>' : ''}${b.status === 'confirmado' ? '<button class="pri" data-a="att">' + I('check') + 'Compareceu</button>' : ''}${b.status === 'confirmado' || b.status === 'compareceu' || b.status === 'cancelado' ? '<button data-a="print">' + I('print') + 'Imprimir</button>' : ''}${b.wa ? '<button data-a="wa">' + I('chat') + 'Cliente</button>' : ''}${b.manual ? '' : `<button data-a="copy">${I('link')}Link</button>`}${b.status === 'pendente' ? '<button class="dng" data-a="cx">' + I('x') + 'Cancelar</button>' : ''}${isPast(b) && b.status === 'confirmado' ? '<button class="dng" data-a="falta">' + I('x') + 'Não compareceu</button>' : ''}${canDel(b) ? '<button class="dng" data-a="del">' + I('trash') + 'Excluir</button>' : ''}</div></div>`;
+  }).join('') || '<p class="hint">Nenhum agendamento aqui.</p>';
+}
+/* ---------- celular: Agenda com Calendário e Agendamentos ---------- */
+let mSub = 'cal', mDay = '', mMonth = null;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const groupsOf = list => AG.groups(list).map(g => ({ g, b: AG.merge(g) }));
+const byTime = (a, b) => (a.b.date + a.b.t) < (b.b.date + b.b.t) ? -1 : 1;
+function mCard(b) {
+  const st = { pendente: ['', 'Aguardando'], confirmado: ['ok', 'Confirmado'], compareceu: ['att', 'Compareceu'], cancelado: ['no', 'Cancelado'] }[b.status] || ['', 'Em aberto'];
+  const acts = [
+    b.status === 'pendente' ? `<button class="pri" data-a="ok">${I('check')}Confirmar</button>` : '',
+    b.status === 'confirmado' ? `<button class="pri" data-a="att">${I('check')}Compareceu</button>` : '',
+    (b.status === 'confirmado' || b.status === 'compareceu' || b.status === 'cancelado') ? `<button data-a="print">${I('print')}Imprimir</button>` : '',
+    (b.status === 'pendente') ? `<button class="dng" data-a="cx">${I('x')}Cancelar</button>` : '',
+    `${isPast(b) && b.status === 'confirmado' ? '<button class="dng" data-a="falta">' + I('x') + 'Não compareceu</button>' : ''}${canDel(b) ? '<button class="dng" data-a="del">' + I('trash') + 'Excluir</button>' : ''}`
+  ].join('');
+  const what = b.items.length > 1
+    ? b.items.map(x => `<div><b>${esc(x.t)}</b> ${esc(x.name)}${x.price ? ' · ' + esc(x.price) : ''}</div>`).join('') + `<div>Total: <b>${esc(b.price)}</b></div>`
+    : esc(b.items[0].name) + (b.price ? ' · <b>' + esc(b.price) + '</b>' : '');
+  return `<div class="mcard${b.status === 'confirmado' ? ' okp' : ''}" data-b="${esc(b.id)}"><div class="mch"><b>${esc(b.t)}</b><span class="stt ${st[0]}">${st[1]}</span></div><div class="mcn">${esc((b.nome + ' ' + b.sobrenome).trim())}</div><div class="mcs">${what}</div><div class="hint">${b.manual ? 'Marcado por você' : esc(b.tel || '')}</div><div class="row wrap" style="margin-top:8px">${acts}</div></div>`;
+}
+function renderMobAgenda() {
+  const p = $('#p-agenda'); if (!p) return;
+  p.innerHTML = `<div class="msub" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-sub="cal" class="${mSub === 'cal' ? 'on' : ''}">Calendário</button><button type="button" data-sub="man" class="${mSub === 'man' ? 'on' : ''}">Agendar</button><button type="button" data-sub="lst" class="${mSub === 'lst' ? 'on' : ''}">Agendamentos<em id="m-pend"></em></button></div>
+    <div id="m-cal" ${mSub === 'cal' ? '' : 'hidden'}></div>
+    <div id="m-man" ${mSub === 'man' ? '' : 'hidden'}></div>
+    <div id="m-lst" ${mSub === 'lst' ? '' : 'hidden'}></div>
+    <div id="m-wa" class="card" ${mSub === 'lst' ? '' : 'hidden'}><label style="margin-top:0">WhatsApp que recebe as confirmações</label><input id="ag-wa" inputmode="tel" placeholder="(15) 99605-4322" value="${esc(state.whats || '')}"><div class="hint">Em branco, usa (15) 99605-4322. Salva sozinho.</div></div>`;
+  $('#ag-wa', p).oninput = e => { state.whats = e.target.value.replace(/[^\d()\s+-]/g, ''); save(); };
+  p.onclick = e => {
+    const s = e.target.closest('[data-sub]'); if (s) { mSub = s.dataset.sub; return renderMobAgenda(); }
+    const cm = e.target.closest('[data-cm]'); if (cm) { const d = new Date(mMonth.y, mMonth.m + (+cm.dataset.cm), 1); mMonth = { y: d.getFullYear(), m: d.getMonth() }; return drawMobCal(); }
+    const cd = e.target.closest('[data-cday]'); if (cd) { mDay = cd.dataset.cday; return drawMobCal(); }
+    const fr = e.target.closest('[data-free]'); if (fr) { mc.date = mDay; mc.t = fr.dataset.free; mc.opt = mc.optn = mc.price = ''; mSub = 'man'; return renderMobAgenda(); }
+    if (e.target.closest('[data-newday]')) { mc.date = mDay; mc.t = ''; mSub = 'man'; return renderMobAgenda(); }
+    agClick(e);
+  };
+  drawMobAgenda();
+}
+function drawMobAgenda() {
+  const mm = $('#m-man'); if (mm && mSub === 'man' && !mm.innerHTML) renderMarcar(mm);
+  const pend = AG.groups(BK.filter(b => b.status === 'pendente')).length;
+  const badge = $('#m-ag-n'); if (badge) { badge.textContent = pend; badge.classList.toggle('on', pend > 0); }
+  const pc = $('#m-pend'); if (pc) { pc.textContent = pend; pc.style.display = pend ? '' : 'none'; }
+  if (!$('#m-cal')) return;
+  if (agErr) { $('#m-cal').innerHTML = $('#m-lst').innerHTML = '<p class="hint err">' + esc(agErr) + '</p>'; return; }
+  if (mSub === 'cal') drawMobCal(); else if (mSub === 'lst') drawMobList();
+}
+function drawMobCal() {
+  const box = $('#m-cal'); if (!box) return;
+  const tk = todayKey();
+  if (!mMonth) { const t = new Date(); mMonth = { y: t.getFullYear(), m: t.getMonth() }; }
+  if (!mDay) mDay = tk;
+  const { y, m } = mMonth, first = new Date(y, m, 1).getDay(), total = new Date(y, m + 1, 0).getDate();
+  const cnt = {};
+  groupsOf(BK).forEach(({ b }) => { if (b.status === 'cancelado') return; const c = cnt[b.date] = cnt[b.date] || { p: 0, c: 0 }; if (b.status === 'pendente') c.p++; else c.c++; });
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<span></span>';
+  for (let d = 1; d <= total; d++) {
+    const k = y + '-' + pad2(m + 1) + '-' + pad2(d), c = cnt[k];
+    cells += `<button type="button" data-cday="${k}" class="${k === mDay ? 'sel' : ''}${k === tk ? ' today' : ''}"><b>${d}</b><span class="dots">${c && c.p ? '<u class="dp"></u>' : ''}${c && c.c ? '<u class="dc"></u>' : ''}</span></button>`;
+  }
+  const dayList = groupsOf(BK).filter(x => x.b.date === mDay && x.b.status !== 'cancelado').sort(byTime);
+  const free = (AG.daySlots(agc(), mDay, agc().step, slotsMap(mDay), new Date()) || []).filter(x => x.free).map(x => x.t);
+  box.innerHTML = `<div class="mcal"><div class="mcal-h"><button type="button" data-cm="-1" aria-label="Mês anterior">‹</button><b>${cap(MN[m])} ${y}</b><button type="button" data-cm="1" aria-label="Próximo mês">›</button></div>
+    <div class="mcal-g">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}${cells}</div></div>
+    <div class="dph"><b>${esc(fmtD(mDay))}</b><span class="hint">${esc(dayStatus(mDay))}</span></div>
+    ${dayList.map(x => mCard(x.b)).join('') || '<p class="hint">Nenhum agendamento neste dia.</p>'}
+    <div class="mh">Horários livres</div>
+    <div class="chips">${free.map(t => `<button type="button" class="chip pk" data-free="${t}">${t}</button>`).join('') || '<span class="hint">Sem horários livres pela regra do studio. Você ainda pode encaixar uma cliente.</span>'}</div>
+    <button type="button" class="pri mbig" data-newday="1">${I('userplus')}Agendar manualmente neste dia</button>`;
+}
+function drawMobList() {
+  const box = $('#m-lst'); if (!box) return;
+  const all = groupsOf(BK), of = s => all.filter(x => x.b.status === s);
+  const sec = (title, cls, list) => `<div class="mh ${cls}">${title}<span>${list.length}</span></div>` + (list.map(x => mCard(x.b)).join('') || '<p class="hint" style="margin:0 0 6px">Nenhum.</p>');
+  box.innerHTML = sec('Confirmados', 'ok', of('confirmado').sort(byTime))
+    + sec('Aguardando', '', of('pendente').sort(byTime))
+    + sec('Compareceram', 'att', of('compareceu').sort((a, b) => byTime(b, a)))
+    + sec('Cancelados', 'no', of('cancelado').sort((a, b) => byTime(b, a)));
+}
+/* ---------- pagamento: sinal de 30% por Pix para confirmar o agendamento ---------- */
+function renderPay() {
+  const p = $('#p-pay'); if (!p) return;
+  const cfg = Object.assign({ on: false, pct: 30 }, state.pay || {});
+  p.innerHTML = `<div class="fcard">
+      <div class="mch"><b>Cobrar sinal por Pix</b><label class="sw"><input type="checkbox" id="pay-on" ${cfg.on ? 'checked' : ''}><span></span></label></div>
+      <p class="hint" style="margin:8px 0 0">${cfg.on ? 'Ligado: a cliente paga o sinal por Pix (Mercado Pago) direto no site e o agendamento só é confirmado quando o pagamento é aprovado.' : 'Desligado: o agendamento é confirmado direto, sem pagamento (modo atual).'}</p>
+      <label>Percentual do sinal</label><input id="pay-pct" inputmode="numeric" value="${cfg.pct}" style="width:100%">
+    </div>
+    <div class="fcard"><b>Mercado Pago (Pix)</b>
+      <label>Chave API (Access Token)</label><input id="pay-mp" type="password" autocomplete="off" spellcheck="false" placeholder="APP_USR-..." style="width:100%">
+      <p class="hint" id="pay-mp-st" style="margin:6px 0 0">Verificando…</p>
+      <p class="hint" style="margin:6px 0 0">Cole o Access Token de produção da sua conta Mercado Pago. Ele fica guardado só no servidor (a cliente nunca vê) e é usado para gerar o Pix e conferir o pagamento. Para trocar, cole uma nova chave. Para remover, deixe o campo vazio e saia dele.</p>
+    </div>`;
+  $('#pay-on', p).onchange = e => { state.pay = Object.assign({}, cfg, { on: e.target.checked }); save(); renderPay(); };
+  $('#pay-pct', p).onchange = e => { const v = Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 30)); state.pay = Object.assign({}, cfg, { pct: v }); save(); renderPay(); };
+  /* chave do Mercado Pago: documento privado (private/mercadopago), fora do conteúdo público do site */
+  const mpSt = $('#pay-mp-st', p), mpIn = $('#pay-mp', p);
+  const mpHint = t => { if (mpSt.isConnected) mpSt.textContent = t; };
+  db.doc('private/mercadopago').get().then(s => {
+    const t = (s.exists && s.data().token) || '';
+    mpHint(t ? 'Chave salva (termina em ' + t.slice(-4) + '). Pix pronto para uso.' : 'Nenhuma chave salva ainda. Cole a chave acima para o Pix funcionar.');
+    if (t) mpIn.placeholder = '••••••••••••••••' + t.slice(-4);
+  }).catch(() => mpHint('Não foi possível ler a chave salva (confira as regras do Firestore para a coleção private).'));
+  mpIn.onchange = async e => {
+    const v = e.target.value.trim();
+    try {
+      await db.doc('private/mercadopago').set({ token: v, updatedAt: Date.now(), by: me });
+      e.target.value = '';
+      mpHint(v ? 'Chave salva (termina em ' + v.slice(-4) + '). Pix pronto para uso.' : 'Chave removida.');
+      if (v) mpIn.placeholder = '••••••••••••••••' + v.slice(-4);
+    } catch (err) { UI.alert('Não foi possível salvar a chave: ' + err.message, { kind: 'error', title: 'Chave não salva' }); }
+  };
+}
+/* ---------- financeiro: lançamentos, análise e clientes ---------- */
+let finSub = 'lanc', finM = null, finEdit = null, finTipo = 'saida';
+const money = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const parseMoney = s => { const m = String(s || '').replace(/\s/g, '').match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/); return m ? parseFloat(m[1].replace(/\./g, '') + '.' + (m[2] || '0')) || 0 : 0; };
+function finStore() { if (!state.fin) state.fin = {}; state.fin.lanc = state.fin.lanc || []; state.fin.ov = state.fin.ov || {}; state.fin.del = state.fin.del || {}; return state.fin; }
+/* entradas automáticas = atendimentos com status "compareceu" (podem ser ajustadas ou excluídas) + lançamentos manuais */
+function finAll() {
+  const F = finStore(), out = [];
+  groupsOf(BK).forEach(({ g, b }) => {
+    /* cancelado por falta: o sinal de 30% fica como entrada */
+    if (b.status === 'cancelado' && g.some(d => d.cancelReason === 'falta')) {
+      const fid = 'f' + b.id; if (F.del[fid]) return;
+      const fo = F.ov[fid] || {};
+      out.push({ id: fid, auto: true, tipo: 'entrada', valor: fo.valor !== undefined ? fo.valor : Math.round(parseMoney(b.price) * 30) / 100, desc: fo.desc || ('Sinal retido · não compareceu · ' + (b.nome + ' ' + b.sobrenome).trim()), data: fo.data || b.date });
+      return;
+    }
+    if (b.status !== 'confirmado' && b.status !== 'compareceu') return;
+    const total = parseMoney(b.price), sinal = Math.round(total * 30) / 100, who = (b.nome + ' ' + b.sobrenome).trim();
+    /* sinal de 30%: entra assim que o agendamento é confirmado (sinal pago) */
+    const sid = 'S' + b.id; if (!F.del[sid]) {
+      const so = F.ov[sid] || {};
+      out.push({ id: sid, auto: true, tipo: 'entrada', valor: so.valor !== undefined ? so.valor : sinal, desc: so.desc || ('Sinal 30% · ' + who), data: so.data || b.date });
+    }
+    /* restante: entra quando a cliente comparece (valor total menos o sinal já lançado) */
+    if (b.status === 'compareceu') {
+      const rid = 'R' + b.id; if (!F.del[rid]) {
+        const ro = F.ov[rid] || {};
+        out.push({ id: rid, auto: true, tipo: 'entrada', valor: ro.valor !== undefined ? ro.valor : Math.round((total - sinal) * 100) / 100, desc: ro.desc || ('Restante · ' + who + ' · ' + b.items.map(i => i.name).join(', ')), data: ro.data || b.date });
       }
-      renderList();
+    }
+  });
+  F.lanc.forEach(l => out.push(Object.assign({}, l)));
+  return out.sort((a, b) => (a.data < b.data ? 1 : -1));
+}
+function finMonthKey() { if (!finM) { const t = new Date(); finM = { y: t.getFullYear(), m: t.getMonth() }; } return finM; }
+function finInMonth(list) { const k = finMonthKey(), p = k.y + '-' + pad2(k.m + 1); return list.filter(x => (x.data || '').slice(0, 7) === p); }
+function finHead() { const k = finMonthKey(); return `<div class="mcal-h"><button type="button" data-fm="-1" aria-label="Mês anterior">‹</button><b>${cap(MN[k.m])} ${k.y}</b><button type="button" data-fm="1" aria-label="Próximo mês">›</button></div>`; }
+function renderFin() {
+  const p = $('#p-fin'); if (!p) return;
+  p.innerHTML = `<div class="msub" style="grid-template-columns:repeat(3,1fr)">${[['lanc', 'Lançamentos'], ['ana', 'Análise'], ['cli', 'Clientes']].map(s => `<button type="button" data-fs="${s[0]}" class="${finSub === s[0] ? 'on' : ''}">${s[1]}</button>`).join('')}</div>${finHead()}<div id="fin-body"></div>`;
+  p.onclick = e => {
+    const s = e.target.closest('[data-fs]'); if (s) { finSub = s.dataset.fs; finEdit = null; return renderFin(); }
+    const nv = e.target.closest('[data-fm]'); if (nv) { const k = finMonthKey(), n = new Date(k.y, k.m + (+nv.dataset.fm), 1); finM = { y: n.getFullYear(), m: n.getMonth() }; return renderFin(); }
+    const ed = e.target.closest('[data-fe]'); if (ed) { const x = finAll().find(l => l.id === ed.dataset.fe); finTipo = x ? x.tipo : 'saida'; finEdit = ed.dataset.fe; return renderFin(); }
+    const dl = e.target.closest('[data-fd]'); if (dl) return finDel(dl.dataset.fd);
+    if (e.target.closest('[data-fnew]')) { finTipo = 'saida'; finEdit = 'new'; return renderFin(); }
+    if (e.target.closest('[data-fcancel]')) { finEdit = null; return renderFin(); }
+    if (e.target.closest('[data-fsave]')) return finSave();
+    const ft = e.target.closest('[data-ft]'); if (ft) { finTipo = ft.dataset.ft; p.querySelectorAll('[data-ft]').forEach(b => b.classList.toggle('on', b.dataset.ft === finTipo)); return; }
+    agClick(e);
+  };
+  drawFinBody(true);
+}
+function drawFinBody(force) {
+  const box = $('#fin-body'); if (!box) return;
+  if (finEdit && finSub === 'lanc' && !force) return;            /* não atualiza enquanto um lançamento está sendo digitado */
+  const L = finInMonth(finAll());
+  if (finSub === 'lanc') box.innerHTML = finLanc(L);
+  else if (finSub === 'ana') box.innerHTML = finAna(L);
+  else box.innerHTML = finCli();
+}
+function finLanc(L) {
+  const ent = L.filter(x => x.tipo === 'entrada').reduce((s, x) => s + x.valor, 0), sai = L.filter(x => x.tipo === 'saida').reduce((s, x) => s + x.valor, 0);
+  const sum = `<div class="fin-sum"><div><span>Entradas</span><b class="pos">${money(ent)}</b></div><div><span>Saídas</span><b class="neg">${money(sai)}</b></div><div><span>Saldo</span><b class="${ent - sai >= 0 ? 'pos' : 'neg'}">${money(ent - sai)}</b></div></div>`;
+  const form = finEdit ? finForm(finEdit === 'new' ? null : finAll().find(x => x.id === finEdit)) : `<button type="button" class="pri mbig" data-fnew="1">${I('plus')}Novo lançamento manual</button>`;
+  const list = L.length ? L.map(x => `<div class="fcard"><div class="mch"><b class="${x.tipo === 'entrada' ? 'pos' : 'neg'}">${x.tipo === 'entrada' ? '+ ' : '− '}${money(x.valor)}</b><span class="stt ${x.tipo === 'entrada' ? 'ok' : 'no'}">${x.tipo === 'entrada' ? 'Entrada' : 'Saída'}${x.auto ? ' · automática' : ''}</span></div><div class="mcs">${esc(x.desc)}</div><div class="hint">${esc(fmtD(x.data))}</div><div class="row wrap" style="margin-top:8px"><button data-fe="${esc(x.id)}">${I('pen')}Editar</button><button class="dng" data-fd="${esc(x.id)}">${I('trash')}Excluir</button></div></div>`).join('') : '<p class="hint">Nenhum lançamento neste mês.</p>';
+  return sum + form + list;
+}
+function finForm(x) {
+  const v = x ? String(x.valor).replace('.', ',') : '', d = x ? x.desc : '', dt = x ? x.data : todayKey();
+  const tipos = x && x.auto ? '<p class="hint">Entrada automática do atendimento. Você pode ajustar o valor, a descrição e a data.</p>' : `<label>Tipo</label><div class="msub" style="margin-top:0"><button type="button" data-ft="entrada" class="${finTipo === 'entrada' ? 'on' : ''}">Entrada</button><button type="button" data-ft="saida" class="${finTipo === 'saida' ? 'on' : ''}">Saída</button></div>`;
+  return `<div class="fcard fform">${tipos}<label>Valor</label><input id="f-val" inputmode="decimal" placeholder="Ex.: 120,00" value="${esc(v)}"><label>Descrição</label><input id="f-desc" placeholder="Ex.: Aluguel, produtos, Ana Lima" value="${esc(d)}"><label>Data</label><input id="f-dt" type="date" value="${esc(dt)}"><div class="row" style="margin-top:10px"><button class="pri" data-fsave="1">${I('check')}Salvar</button><button data-fcancel="1">Cancelar</button></div><input type="hidden" id="f-id" value="${x ? esc(x.id) : ''}"></div>`;
+}
+function finSave() {
+  const F = finStore(), id = $('#f-id').value, val = parseMoney($('#f-val').value), desc = $('#f-desc').value.trim(), data = $('#f-dt').value || todayKey();
+  if (!val) { stat('Informe um valor.', 1); return; }
+  if (/^[bfSR]/.test(id)) F.ov[id] = { valor: val, desc, data };
+  else if (id) { const it = F.lanc.find(l => l.id === id); if (it) Object.assign(it, { tipo: finTipo, valor: val, desc, data }); }
+  else F.lanc.push({ id: 'l' + Date.now().toString(36), tipo: finTipo, valor: val, desc, data });
+  finEdit = null; save(); renderFin();
+}
+function finDel(id) {
+  if (!window.confirm('Excluir este lançamento?')) return;
+  const F = finStore();
+  if (/^[bfSR]/.test(id)) F.del[id] = true; else F.lanc = F.lanc.filter(l => l.id !== id);
+  finEdit = null; save(); renderFin();
+}
+function finAna(L) {
+  const ent = L.filter(x => x.tipo === 'entrada'), sai = L.filter(x => x.tipo === 'saida');
+  const E = ent.reduce((s, x) => s + x.valor, 0), S = sai.reduce((s, x) => s + x.valor, 0), mx = Math.max(E, S, 1);
+  const top = arr => arr.slice().sort((a, b) => b.valor - a.valor).slice(0, 5);
+  const row = x => `<div class="fcard"><div class="mch"><b>${esc(x.desc || 'Sem descrição')}</b><b>${money(x.valor)}</b></div><div class="hint">${esc(fmtD(x.data))}</div></div>`;
+  return `<div class="mh">Entradas<span>${money(E)}</span></div><div class="bar2"><i style="width:${E / mx * 100}%;background:#2e6b43"></i></div>
+    <div class="mh">Saídas<span>${money(S)}</span></div><div class="bar2"><i style="width:${S / mx * 100}%;background:#a3392b"></i></div>
+    <div class="mh">Maiores saídas</div>${top(sai).map(row).join('') || '<p class="hint">Nenhuma saída neste mês.</p>'}
+    <div class="mh">Maiores entradas</div>${top(ent).map(row).join('') || '<p class="hint">Nenhuma entrada neste mês.</p>'}`;
+}
+function finCli() {
+  const k = finMonthKey(), p = k.y + '-' + pad2(k.m + 1);
+  const all = groupsOf(BK).filter(x => (x.b.date || '').slice(0, 7) === p).sort(byTime);
+  const sec = (title, cls, st) => { const L = all.filter(x => x.b.status === st); return `<div class="mh ${cls}">${title}<span>${L.length}</span></div>` + (L.map(x => mCard(x.b)).join('') || '<p class="hint" style="margin:0 0 6px">Nenhum.</p>'); };
+  return sec('Confirmados', 'ok', 'confirmado') + sec('Aguardando', '', 'pendente') + sec('Compareceram', 'att', 'compareceu') + sec('Cancelados', 'no', 'cancelado');
+}
+async function setBooking(list, status, reason) {
+  const act = list.filter(b => status === 'compareceu' ? b.status === 'confirmado' : b.status !== 'cancelado');
+  await AG.commit(withDur => {
+    const batch = db.batch();
+    act.forEach(b => {
+      const sref = db.doc('slots/' + slotId(b));
+      if (status === 'compareceu') {
+        batch.update(db.doc('bookings/' + b.id), { status, attendedAt: Date.now(), attendedBy: me });
+      } else if (status === 'confirmado') {
+        const slot = { date: b.date, t: b.t, status: 'confirmado', uid: b.uid, bid: b.id };
+        if (withDur) slot.dur = durBk(b);
+        batch.update(db.doc('bookings/' + b.id), { status, confirmedAt: Date.now(), confirmedBy: me });
+        batch.set(sref, slot);
+      } else {
+        batch.update(db.doc('bookings/' + b.id), { status, cancelledAt: Date.now(), cancelledBy: me, cancelReason: reason || null });
+        batch.delete(sref);
+      }
     });
-
-    function renderList() {
-      itemsContainer.innerHTML = '';
-      totalCount.textContent = pagesData.length;
-
-      if (pagesData.length === 0) {
-        itemsContainer.innerHTML = '<p style="color:#777;">Nenhuma página salva no Firebase.</p>';
-        return;
-      }
-
-      pagesData.forEach((data, index) => {
-        const item = document.createElement('div');
-        item.className = 'page-item';
-        item.innerHTML = `
-          <img src="${data.image}">
-          <div class="page-item-text">
-            <strong>Página ${index + 1}:</strong>
-            <p>${data.text || '<em>Sem texto</em>'}</p>
-          </div>
-          <button class="btn-delete" data-id="${data.id}">Excluir</button>
-        `;
-        itemsContainer.appendChild(item);
-      });
-
-      // Evento de exclusão
-      document.querySelectorAll('.btn-delete').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const id = e.target.getAttribute('data-id');
-          deletePage(id);
-        });
-      });
+    return batch;
+  });
+  stat(status === 'compareceu' ? 'Comparecimento registrado ✓' : status === 'confirmado' ? 'Agendamento confirmado ✓' : 'Agendamento cancelado, horário liberado ✓');
+}
+const isPast = b => new Date(b.date + 'T' + b.t + ':00') < new Date();
+/* sinal já pago (confirmado/compareceu) ou cancelado por falta: a comanda não pode ser excluída */
+const isFalta = b => { const one = BK.find(x => x.id === b.id); return !!one && BK.some(d => AG.groupKey(d) === AG.groupKey(one) && d.cancelReason === 'falta'); };
+const canDel = b => b.status === 'pendente' || (b.status === 'cancelado' && !isFalta(b));
+async function agClick(e) {
+  const btn = e.target.closest('[data-a]'); if (!btn) return;
+  const one = BK.find(x => x.id === btn.closest('[data-b]').dataset.b); if (!one) return; const a = btn.dataset.a;
+  const list = BK.filter(x => AG.groupKey(x) === AG.groupKey(one)), b = AG.merge(list);
+  try {
+    if (a === 'falta') {
+      if (!window.confirm('Marcar que a cliente não compareceu e cancelar o agendamento? O sinal de 30% já pago fica como entrada no financeiro.')) return;
+      await setBooking(list, 'cancelado', 'falta'); return;
     }
+    if (a === 'del') {
+      if (!await UI.confirm('Os dados deste agendamento serão apagados do sistema e o horário fica livre. Não dá para desfazer.', { title: 'Excluir definitivamente?', ok: 'Excluir', cancel: 'Manter' })) return;
+      const batch = db.batch();
+      list.forEach(d => { batch.delete(db.doc('bookings/' + d.id)); batch.delete(db.doc('slots/' + slotId(d))); });
+      await batch.commit(); stat('Agendamento excluído ✓'); return;
+    }
+    if (a === 'ok') await setBooking(list, 'confirmado');
+    else if (a === 'att') await setBooking(list, 'compareceu');
+    else if (a === 'cx') { if (await UI.confirm('O horário de ' + b.nome + ' será liberado para outras clientes.', { title: 'Cancelar agendamento?', ok: 'Cancelar agendamento', cancel: 'Manter', danger: true })) await setBooking(list, 'cancelado'); }
+    else if (a === 'copy') { await navigator.clipboard.writeText(confirmLink(b.id)); stat('Link de confirmação copiado ✓'); }
+    else if (a === 'print') printComanda(Object.assign({}, b, { cancelReason: (list.find(d => d.cancelReason) || {}).cancelReason || null }), studioInfo(D || document));
+    else if (a === 'wa') {
+      const txt = 'Olá, ' + b.nome + '! ' + (b.status === 'confirmado' ? 'Seu agendamento está confirmado \u2705' : 'Sobre o seu agendamento:') + '\n\n\uD83D\uDCC5 ' + fmtD(b.date) + '\n' + b.items.map(x => '\u23F0 ' + x.t + ' - ' + x.name).join('\n') + (b.price ? '\n\uD83D\uDCB0 ' + b.price : '') + '\n\nVocê pode ver e imprimir a sua comanda aqui: ' + new URL('../index.html#agendar', location.href).href + '\n\nTe esperamos! – Marta Andreolli';
+      window.open(waUrl(waNum(b.tel), txt), '_blank');
+    }
+  } catch (er) { stat('Erro: ' + er.message, 1); UI.alert(er.message, { kind: 'error' }); }
+}
 
-    addBtn.addEventListener('click', async () => {
-      const file = imageInput.files[0];
-      const text = textInput.value.trim();
+/* ---------- diagnóstico de permissões (aba Acessos) ---------- */
+const DIAG = `<h3>Diagnóstico</h3><p class="hint">Se algo der “Missing or insufficient permissions”, clique aqui e veja qual permissão está faltando.</p><button id="dg">Testar permissões</button><pre id="dgo" class="hint" style="white-space:pre-wrap;margin-top:8px"></pre>`;
+function bindDiag(p) {
+  $('#dg', p).onclick = async () => {
+    const o = $('#dgo', p), out = [], u = auth.currentUser;
+    out.push('Conta: ' + (u && u.email) + ' · verificada: ' + (u && u.emailVerified) + ' · dona: ' + isOwner + ' · projeto: ' + FB_CFG.projectId);
+    const t = async (n, fn) => { try { await fn(); out.push('✓ ' + n); } catch (e) { out.push('✗ ' + n + ' → ' + e.message); } o.textContent = out.join('\n'); };
+    await t('ler agendamentos (bookings)', () => db.collection('bookings').limit(1).get());
+    await t('ler horários (slots)', () => db.collection('slots').limit(1).get());
+    await t('gravar imagem (imgs)', async () => { await db.doc('imgs/teste').set({ d: 'data:image/png;base64,AAAA', w: 1, h: 1, by: me, at: Date.now() }); await db.doc('imgs/teste').delete(); });
+    await t('gravar conteúdo do site', () => db.doc('site/content').set({ updatedAt: Date.now() }, { merge: true }));
+    await t('ler acessos (admins)', () => db.collection('admins').get());
+    out.push('\nSe aparecer ✗ em bookings, slots ou imgs, o firestore.rules novo ainda não foi publicado neste projeto.'); o.textContent = out.join('\n');
+  };
+}
 
-      if (!file) {
-        alert('Por favor, selecione uma imagem.');
-        return;
-      }
+/* ---------- horários: o que a cliente pode escolher no site ---------- */
+const hrs = () => { const h = state.hours = state.hours || {}; if (!h.days) h.days = {}; return h; };
+const agc = () => AG.config(hrs());
+const normT = l => [...new Set(l)].filter(t => /^\d{2}:\d{2}$/.test(t)).sort();
+const worksList = () => Array.isArray(state.works) ? state.works : ((W && W.__lists && W.__lists.builtin.works) || []);
+const durSel = (svc, opt) => AG.durFor(agc(), svc, opt, svcList(), worksList());
+/* duração de um agendamento já feito (os antigos não têm o campo: calcula pelo nome do que foi escolhido) */
+function durBk(b) {
+  if (+b.dur > 0) return +b.dur;
+  const o = b.opt ? optsOf(b.svc).find(x => x.n === b.opt) : null;
+  return durSel(b.svc, o ? o.id : null);
+}
+/* completa a duração nos horários bloqueados que estiverem sem ela */
+let filling = false;
+async function fillDur() {
+  if (!W || !W.__cmsReady) { clearTimeout(fillDur.t); fillDur.t = setTimeout(fillDur, 1500); return; }
+  if (filling) return; filling = true;
+  try {
+    const s = await db.collection('slots').where('date', '>=', todayKey()).get();
+    for (const d of s.docs) {
+      const x = d.data(); if (x.dur) continue;
+      const b = BK.find(y => y.id === x.bid && y.status !== 'cancelado'); if (!b) continue;
+      await d.ref.update({ dur: durBk(b) });
+    }
+  } catch (e) { console.warn('duração dos horários:', e.message); }
+  filling = false;
+}
+/* lista de inícios do dia segundo as regras atuais (sem considerar reservas) */
+const dayTimes = (k, dur) => (AG.daySlots(agc(), k, dur || agc().step, {}, new Date(2000, 0, 1)) || []).map(x => x.t);
+let hDay = '';
+function hoursSaved() {
+  const h = hrs(), tk = todayKey(); Object.keys(h.days).forEach(k => { if (k < tk) delete h.days[k]; });
+  save(); if (W && W.__siteCfg) { W.__siteCfg.hours = JSON.parse(JSON.stringify(h)); if (W.__bookRefresh) W.__bookRefresh(); }
+}
+const chipsHTML = (list, a) => list.length ? `<div class="chips">${list.map(t => `<span class="chip">${t}${a ? `<button type="button" data-${a}="${t}" title="Remover ${t}">×</button>` : ''}</span>`).join('')}</div>` : '<p class="hint">Nenhum horário.</p>';
+const opts = (list, cur) => (list.some(o => o[0] === cur) ? list : [...list, [cur, AG.fmtDur(cur)]].sort((a, b) => a[0] - b[0])).map(o => `<option value="${o[0]}" ${o[0] === cur ? 'selected' : ''}>${o[1]}</option>`).join('');
+const WK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+function renderHours() {
+  const p = $('#p-hor'), h = hrs(), c = agc(), tk = todayKey(), ov = Object.keys(h.days).filter(k => k >= tk).sort();
+  let day = '';
+  if (hDay) {
+    const custom = Array.isArray(h.days[hDay]);
+    day = `<label>${esc(fmtD(hDay))} · ${custom ? 'horários só deste dia' : 'segue as regras gerais'}</label>${chipsHTML(dayTimes(hDay), 'rmd')}
+    <div class="row"><input type="time" id="h-dnew"><button class="pri" id="h-dadd" style="flex:0 0 auto">Adicionar</button></div>
+    <div class="row wrap" style="margin-top:8px"><button id="h-close">Fechar este dia</button>${custom ? '<button id="h-reset">Voltar ao padrão</button>' : ''}</div>`;
+  }
+  const sample = []; for (let m = AG.toMin(c.start); m <= AG.toMin(c.last); m += c.step) if (!c.close || m + c.step <= AG.toMin(c.close)) sample.push(AG.toT(m));
+  const rules = c.mode === 'manual'
+    ? `<p class="hint">Você escolhe cada horário de início.</p>${chipsHTML(c.def, 'rm')}<div class="row"><input type="time" id="h-new"><button class="pri" id="h-add" style="flex:0 0 auto">Adicionar</button></div>`
+    : `<div class="row"><div><label>Primeiro horário</label><input type="time" data-h="start" value="${c.start}"></div><div><label>Último horário de início</label><input type="time" data-h="last" value="${c.last}"></div></div>
+    <label>${c.mode === 'fixo' ? 'Intervalo entre os horários' : 'Duração padrão (para serviços sem duração)'}</label><select data-h="step">${opts([[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hora'], [90, '1h30'], [120, '2 horas'], [150, '2h30'], [180, '3 horas'], [240, '4 horas']], c.step)}</select>
+    <label>Atendimento termina até (em branco = sem limite)</label><input type="time" data-h="close" value="${c.close}">
+    <p class="hint">Um serviço só aparece num horário se terminar até esse limite.</p>
+    ${c.mode === 'fixo' ? `<label>Prévia (serviço de ${AG.fmtDur(c.step)})</label>${chipsHTML(sample)}` : '<p class="hint">Os horários seguem a duração do serviço escolhido. Ex.: um serviço de 1h mostra 08:00, 09:00, 10:00…</p>'}`;
+  p.innerHTML = `<h3 style="margin-top:0">Regras de agendamento</h3>
+  <label>Como montar os horários</label><select data-h="mode">${[['fixo', 'Intervalo fixo (ex.: de 2 em 2 horas)'], ['servico', 'Automático pela duração do serviço'], ['manual', 'Lista manual']].map(o => `<option value="${o[0]}" ${c.mode === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
+  ${rules}
+  <label>Tempo de cada serviço</label><select data-h="durMode">${[['fixa', 'Mesmo tempo para todos'], ['servico', 'Duração cadastrada em cada serviço']].map(o => `<option value="${o[0]}" ${c.durMode === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
+  ${c.durMode === 'fixa' ? `<label>Cada serviço ocupa</label><select data-h="each">${opts([[30, '30 min'], [60, '1 hora'], [90, '1h30'], [120, '2 horas'], [180, '3 horas']], c.each)}</select>` : ''}
+  <p class="hint">Nos três modos, um serviço longo bloqueia automaticamente todo o período que ele ocupa. As durações cadastradas ficam na aba <b>Cards</b>.</p>
+  <label>Antecedência mínima para a cliente reservar</label><select data-h="lead">${opts([[0, 'Sem antecedência'], [30, '30 min'], [60, '1 hora'], [120, '2 horas'], [240, '4 horas'], [720, '12 horas'], [1440, '24 horas']], c.lead)}</select>
+  <label>Dias que o studio atende</label><div class="chips">${WK.map((n, i) => `<button type="button" class="chip pk ${c.week.includes(i) ? 'on' : ''}" data-wd="${i}" aria-pressed="${c.week.includes(i)}">${n}</button>`).join('')}</div>
+  <h3>Um dia específico</h3>
+  <p class="hint">Escolha uma data para mudar só aquele dia (ou fechá-lo).</p>
+  <input type="date" id="h-day" min="${tk}" value="${esc(hDay)}">
+  ${day}
+  ${ov.length ? `<h3>Dias com horários próprios</h3><div class="chips">${ov.map(k => `<button type="button" class="chip pk ${k === hDay ? 'on' : ''}" data-pick="${k}">${k.slice(8)}/${k.slice(5, 7)} · ${h.days[k].length ? h.days[k].length + ' horários' : 'fechado'}</button>`).join('')}</div>` : ''}
+  <p class="hint" style="margin-top:14px">Quando um dia lota, ele fica indisponível sozinho. Para encaixar uma cliente num dia fechado ou lotado, use a aba <b>Marcar</b>.</p>`;
+  p.onchange = e => {
+    const k = e.target.dataset.h;
+    if (e.target.id === 'h-day') { hDay = e.target.value >= tk ? e.target.value : ''; return renderHours(); }
+    if (!k) return;
+    let v = e.target.value;
+    if (k === 'step' || k === 'lead' || k === 'each') v = +v;
+    if ((k === 'start' || k === 'last') && !v) return renderHours();
+    if (k === 'mode' && v === 'manual' && !(h.def && h.def.length)) h.def = sample.slice();
+    h[k] = v; hoursSaved(); renderHours();
+    if (agc().start > agc().last) stat('Atenção: o primeiro horário está depois do último.', 1);
+  };
+  p.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const v = id => ($(id, p) || {}).value || '';
+    if (b.dataset.rm) h.def = c.def.filter(x => x !== b.dataset.rm);
+    else if (b.id === 'h-add') { if (!v('#h-new')) return; h.def = normT([...c.def, v('#h-new')]); }
+    else if (b.dataset.wd) { const n = +b.dataset.wd; h.week = c.week.includes(n) ? c.week.filter(x => x !== n) : [...c.week, n].sort(); }
+    else if (b.dataset.rmd) h.days[hDay] = dayTimes(hDay).filter(x => x !== b.dataset.rmd);
+    else if (b.id === 'h-dadd') { if (!v('#h-dnew')) return; h.days[hDay] = normT([...dayTimes(hDay), v('#h-dnew')]); }
+    else if (b.id === 'h-close') h.days[hDay] = [];
+    else if (b.id === 'h-reset') delete h.days[hDay];
+    else if (b.dataset.pick) hDay = b.dataset.pick;
+    else return;
+    hoursSaved(); renderHours();
+  };
+}
 
-      try {
-        addBtn.disabled = true;
-        addBtn.textContent = 'Compilando imagem e salvando...';
-
-        // Compila e reduz a imagem para Base64 leve
-        const compressedBase64 = await compressImageToBase64(file);
-
-        // Salva no Firebase Realtime Database
-        await push(ref(db, 'album_pages'), {
-          image: compressedBase64,
-          text: text,
-          createdAt: Date.now()
-        });
-
-        imageInput.value = '';
-        textInput.value = '';
-        alert('Página enviada e salva no Firebase com sucesso!');
-      } catch (err) {
-        console.error(err);
-        alert('Erro ao processar imagem e salvar no Firebase.');
-      } finally {
-        addBtn.disabled = false;
-        addBtn.textContent = 'Adicionar Página ao Álbum';
-      }
+/* ---------- marcar manualmente (encaixes, inclusive em dias indisponíveis) ---------- */
+const mc = { nome: '', sobre: '', tel: '', wa: true, svc: '', opt: '', optn: '', price: '', date: '', t: '' };
+let mcDone = null;
+const maskTel = v => { v = v.replace(/\D/g, '').slice(0, 11); return v.length > 10 ? '(' + v.slice(0, 2) + ') ' + v.slice(2, 7) + '-' + v.slice(7) : v.length > 6 ? '(' + v.slice(0, 2) + ') ' + v.slice(2, 6) + '-' + v.slice(6) : v.length > 2 ? '(' + v.slice(0, 2) + ') ' + v.slice(2) : v; };
+function optsOf(svc) {
+  const ws = Array.isArray(state.works) ? state.works : ((W && W.__lists && W.__lists.builtin.works) || []), out = [];
+  ws.forEach(w => { const ls = (w.lines && w.lines.length) ? w.lines : derivedLines(w); ls.forEach((l, i) => { if (l.svc === svc) out.push({ id: w.id + ':' + i, n: l.n || w.t, p: l.p || '' }); }); });
+  return out;
+}
+function drawMcOpt() {
+  const b = $('#mc-optbox'); if (!b) return; const l = optsOf(mc.svc);
+  b.innerHTML = (l.length ? `<label>O que a cliente quer fazer</label><select id="mc-opt"><option value="">Escolha…</option>${l.map(o => `<option value="${esc(o.id)}" ${o.id === mc.opt ? 'selected' : ''}>${esc(o.n)}${o.p ? ' — ' + esc(o.p) : ''}</option>`).join('')}</select>` : '')
+    + `<label>Valor</label><input id="mc-price" value="${esc(mc.price)}" placeholder="R$ 120 (opcional)">`;
+}
+const liveBK = () => BK.filter(b => b.status !== 'cancelado');
+const slotsMap = k => { const m = {}; liveBK().filter(b => b.date === k).forEach(b => m[b.id] = { date: k, t: b.t, dur: durBk(b) }); return m; };
+function dayStatus(k) {
+  const bs = liveBK().filter(b => b.date === k), l = AG.daySlots(agc(), k, agc().step, slotsMap(k), new Date(2000, 0, 1));
+  if (!l || !l.length) return bs.length ? bs.length + ' agendado(s) · dia fechado' : 'dia fechado';
+  if (l.every(x => !x.free)) return 'dia lotado';
+  return bs.length ? bs.length + ' agendado(s)' : 'livre';
+}
+function renderMarcar(host) {
+  const p = host || $('#p-marcar'), sv = svcList(), tk = todayKey();
+  if (!mc.date || mc.date < tk) mc.date = tk; if (!mc.svc && sv[0]) mc.svc = sv[0].id;
+  p.innerHTML = `<p class="hint" style="margin-top:0">Para encaixar uma cliente, inclusive em dia fechado, lotado ou fora dos horários liberados. O agendamento já fica <b>confirmado</b> e o horário é bloqueado para as outras clientes.</p>
+  <div class="card">
+    <div class="row"><div><label style="margin-top:0">Nome</label><input id="mc-nome" value="${esc(mc.nome)}"></div><div><label style="margin-top:0">Sobrenome</label><input id="mc-sobre" value="${esc(mc.sobre)}"></div></div>
+    <label>Telefone / WhatsApp</label><input id="mc-tel" inputmode="tel" placeholder="(15) 99999-0000" value="${esc(mc.tel)}">
+    <label class="tg" style="margin:8px 0 0"><input type="checkbox" id="mc-wa" ${mc.wa ? 'checked' : ''}>Este número é WhatsApp</label>
+    <label>Serviço</label><select id="mc-svc">${sv.map(x => `<option value="${esc(x.id)}" ${x.id === mc.svc ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select>
+    <div id="mc-optbox"></div>
+    <div class="row"><div><label>Dia</label><input type="date" id="mc-date" min="${tk}" value="${esc(mc.date)}"></div><div><label>Horário</label><input type="time" id="mc-t" value="${esc(mc.t)}"></div></div>
+    <div id="mc-grid"></div>
+    <p class="err" id="mc-err" role="alert"></p>
+    <button class="pri" id="mc-go" style="width:100%;margin-top:6px">${I('check')}Marcar e confirmar</button>
+  </div>
+  <div id="mc-res">${mcDone ? `<div class="card"><b>Agendamento confirmado ✓</b><div class="hint">${esc(fmtD(mcDone.date))} · ${esc(mcDone.t)} · ${esc(mcDone.nome)}</div><div class="row wrap" style="margin-top:8px"><button data-mc="print">${I('print')}Imprimir comanda</button><button data-mc="wa">${I('chat')}Avisar no WhatsApp</button></div></div>` : ''}</div>
+  <h3>Tudo que já está agendado</h3><p class="hint">Toque em um dia para selecioná-lo no formulário.</p><div id="mc-list"></div>`;
+  p.oninput = e => {
+    const id = e.target.id, clear = () => { mcDone = null; $('#mc-res').innerHTML = ''; $('#mc-err').textContent = ''; };
+    if (id === 'mc-nome') mc.nome = e.target.value; else if (id === 'mc-sobre') mc.sobre = e.target.value;
+    else if (id === 'mc-tel') { e.target.value = mc.tel = maskTel(e.target.value); }
+    else if (id === 'mc-wa') mc.wa = e.target.checked;
+    else if (id === 'mc-svc') { mc.svc = e.target.value; mc.opt = mc.optn = mc.price = ''; drawMcOpt(); drawMarcar(); }
+    else if (id === 'mc-opt') { const o = optsOf(mc.svc).find(x => x.id === e.target.value); mc.opt = o ? o.id : ''; mc.optn = o ? o.n : ''; mc.price = o ? o.p : ''; $('#mc-price').value = mc.price; drawMarcar(); }
+    else if (id === 'mc-price') mc.price = e.target.value;
+    else if (id === 'mc-date') { mc.date = e.target.value; mc.t = ''; $('#mc-t').value = ''; drawMarcar(); }
+    else if (id === 'mc-t') { mc.t = e.target.value; drawMarcar(); } else return;
+    clear();
+  };
+  p.onclick = async e => {
+    const pk = e.target.closest('[data-pk]'), dd = e.target.closest('[data-dd]'), m = e.target.closest('[data-mc]');
+    if (pk) { mc.t = pk.dataset.pk; $('#mc-t').value = mc.t; drawMarcar(); }
+    else if (dd) { mc.date = dd.dataset.dd; mc.t = ''; $('#mc-date').value = mc.date; $('#mc-t').value = ''; drawMarcar(); p.scrollTop = 0; }
+    else if (m && mcDone) {
+      if (m.dataset.mc === 'print') printComanda(mcDone, studioInfo(D || document));
+      else window.open(waUrl(waNum(mcDone.tel), 'Olá, ' + mcDone.nome + '! Seu agendamento está confirmado \u2705\n\n\uD83D\uDC87 ' + mcDone.svcName + (mcDone.opt ? ' · ' + mcDone.opt : '') + (mcDone.price ? '\n\uD83D\uDCB0 ' + mcDone.price : '') + '\n\uD83D\uDCC5 ' + fmtD(mcDone.date) + '\n\u23F0 ' + mcDone.t + '\n\nTe esperamos! – Marta Andreolli'), '_blank');
+    }
+    else if (e.target.closest('#mc-go')) marcar();
+  };
+  drawMcOpt(); drawMarcar();
+}
+function drawMarcar() {
+  const g = $('#mc-grid'), l = $('#mc-list'); if (!g || !l) return;
+  const k = mc.date, taken = new Map(liveBK().filter(b => b.date === k).map(b => [b.t, b]));
+  const dur = durSel(mc.svc, mc.opt || null), busy = AG.busyOf(slotsMap(k), k, agc());
+  const all = normT([...dayTimes(k, dur), ...taken.keys()]);
+  const over = t => AG.clash(busy, AG.toMin(t), AG.toMin(t) + dur);
+  g.innerHTML = `<div class="hint" style="margin-top:8px">${esc(fmtD(k))}: <b>${esc(dayStatus(k))}</b>. Duração: ${AG.fmtDur(dur)}. Toque num horário livre ou digite outro acima.</div><div class="chips">${all.map(t => taken.has(t)
+    ? `<span class="chip tk" title="${esc(taken.get(t).nome + ' ' + taken.get(t).sobrenome)}">${t} · ${esc(taken.get(t).nome)}</span>`
+    : over(t) ? `<span class="chip tk" title="Conflita com outro atendimento">${t} · ocupado</span>` : `<button type="button" class="chip pk ${mc.t === t ? 'on' : ''}" data-pk="${t}">${t}</button>`).join('') || '<span class="hint">Sem horários liberados neste dia. Digite o horário acima.</span>'}</div>`;
+  const by = {}; liveBK().filter(b => b.date >= todayKey()).sort((a, b) => (a.date + a.t) < (b.date + b.t) ? -1 : 1).forEach(b => (by[b.date] = by[b.date] || []).push(b));
+  l.innerHTML = Object.keys(by).sort().map(d => `<div class="card" style="padding:0"><div data-dd="${d}" style="display:flex;justify-content:space-between;gap:8px;padding:10px;cursor:pointer;${d === k ? 'background:#f6efe6;' : ''}border-radius:10px 10px 0 0"><b>${esc(fmtD(d))}</b><span class="hint">${esc(dayStatus(d))}</span></div>${by[d].map(b => `<div style="display:flex;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line)"><b>${esc(b.t)}</b><span style="flex:1;min-width:0">${esc((b.nome + ' ' + b.sobrenome).trim())}<br><span class="hint">${esc(b.svcName + (b.opt ? ' · ' + b.opt : '') + (b.price ? ' · ' + b.price : ''))}${b.manual ? ' · manual' : ''}</span></span><span class="stt ${b.status === 'confirmado' ? 'ok' : ''}">${b.status === 'confirmado' ? 'Confirmado' : 'Aguardando'}</span></div>`).join('')}</div>`).join('') || '<p class="hint">Nada agendado a partir de hoje.</p>';
+}
+async function marcar() {
+  const err = $('#mc-err'), btn = $('#mc-go'); err.textContent = '';
+  const nome = mc.nome.trim(), sob = mc.sobre.trim(), dig = mc.tel.replace(/\D/g, ''), s = svcList().find(x => x.id === mc.svc);
+  if (nome.length < 2) return err.textContent = 'Informe o nome.';
+  if (dig.length < 10) return err.textContent = 'Informe o telefone com DDD.';
+  if (!s) return err.textContent = 'Escolha o serviço.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(mc.date)) return err.textContent = 'Escolha o dia.';
+  if (!/^\d{2}:\d{2}$/.test(mc.t)) return err.textContent = 'Escolha ou digite o horário.';
+  const sid = mc.date + '_' + mc.t.replace(':', ''); btn.disabled = true;
+  try {
+    if ((await db.doc('slots/' + sid).get()).exists) { btn.disabled = false; return err.textContent = 'Esse horário já está ocupado. Escolha outro.'; }
+    const dur = durSel(s.id, mc.opt || null), st = AG.toMin(mc.t);
+    if (AG.clash(AG.busyOf(slotsMap(mc.date), mc.date, agc()), st, st + dur)
+      && !await UI.confirm('Este atendimento (' + AG.fmtDur(dur) + ') se sobrepõe a outro já marcado nesse dia.', { title: 'Marcar mesmo assim?', ok: 'Marcar', cancel: 'Voltar' })) { btn.disabled = false; return; }
+    const ref = db.collection('bookings').doc(), now = Date.now();
+    const data = { uid: 'manual', email: '', nome, sobrenome: sob, tel: mc.tel, wa: mc.wa, svc: s.id, svcName: s.t, date: mc.date, t: mc.t, status: 'confirmado', createdAt: now, confirmedAt: now, confirmedBy: me, manual: true };
+    if (mc.optn) data.opt = mc.optn; if (mc.price.trim()) data.price = mc.price.trim();
+    await AG.commit(withDur => {
+      const batch = db.batch(), slot = { date: mc.date, t: mc.t, status: 'confirmado', uid: 'manual', bid: ref.id }, bk = { ...data };
+      if (withDur) { slot.dur = dur; bk.dur = dur; }
+      batch.set(ref, bk); batch.set(db.doc('slots/' + sid), slot); return batch;
     });
+    data.dur = dur;
+    mcDone = { id: ref.id, ...data }; mc.nome = mc.sobre = mc.tel = ''; mc.t = ''; mc.opt = mc.optn = mc.price = '';
+    stat('Agendamento marcado e confirmado ✓'); renderMarcar();
+  } catch (e) {
+    btn.disabled = false;
+    err.textContent = /permission/i.test(e.message) ? 'Sem permissão. Publique o arquivo firestore.rules novo em Firebase → Firestore Database → Regras (botão Publicar) e tente de novo.' : e.message;
+  }
+}
 
-    function deletePage(id) {
-      if (confirm('Deseja realmente remover esta página do Firebase?')) {
-        remove(ref(db, `album_pages/${id}`))
-          .then(() => alert('Página excluída!'))
-          .catch((err) => alert('Erro ao excluir: ' + err.message));
-      }
-    }
-  </script>
+/* ---------- acessos (a dona libera contas; o diagnóstico é para todos) ---------- */
+async function renderAcc() {
+  const p = $('#p-acc');
+  if (!isOwner) { p.innerHTML = '<p class="hint">Só a dona do site libera ou remove contas do painel.</p>' + DIAG; return bindDiag(p); }
+  p.innerHTML = '<p class="hint">Carregando…</p>';
+  let adm = [], usr = [];
+  try { adm = (await db.collection('admins').get()).docs.map(d => d.id); usr = (await db.collection('users').orderBy('lastLogin', 'desc').limit(60).get()).docs.map(d => d.data()); } catch (e) { p.innerHTML = '<p class="err">' + esc(e.message) + '</p>' + DIAG; return bindDiag(p); }
+  p.innerHTML = `<p class="hint">Só a conta <b>${esc(OWNER_EMAIL)}</b> e as contas liberadas aqui entram no painel. Qualquer outra conta só faz login como cliente no site.</p>
+  <label>Liberar uma conta Google</label><div class="row"><input id="ad-m" type="email" placeholder="email@gmail.com"><button class="pri" id="ad-add" style="flex:0 0 auto">Liberar</button></div>
+  <h3>Editores liberados</h3><div class="list">${adm.map(m => `<div><span>${esc(m)}</span><button class="dng" data-rm="${esc(m)}">Remover</button></div>`).join('') || '<p class="hint">Nenhum além da dona.</p>'}</div>
+  <h3>Clientes que já entraram</h3><div class="list">${usr.filter(u => u.email && !adm.includes(u.email.toLowerCase()) && u.email.toLowerCase() !== OWNER_EMAIL.toLowerCase()).map(u => `<div><span>${esc(u.name || '')}<br><small class="hint">${esc(u.email)}</small></span><button data-mk="${esc(u.email.toLowerCase())}">Dar acesso</button></div>`).join('') || '<p class="hint">Ainda ninguém.</p>'}</div>` + DIAG;
+  bindDiag(p);
+  const add = async m => { m = (m || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return UI.alert('Digite um e-mail completo, como nome@gmail.com.', { kind: 'warn', title: 'E-mail inválido' }); await db.doc('admins/' + m).set({ email: m, addedBy: me, at: Date.now() }); renderAcc(); };
+  $('#ad-add', p).onclick = () => add($('#ad-m', p).value);
+  p.onclick = async e => {
+    if (e.target.dataset.rm) { if (await UI.confirm(e.target.dataset.rm + ' não poderá mais entrar no painel.', { title: 'Remover acesso?', ok: 'Remover', cancel: 'Manter', danger: true })) { await db.doc('admins/' + e.target.dataset.rm).delete(); renderAcc(); } }
+    if (e.target.dataset.mk) add(e.target.dataset.mk);
+  };
+}
+</script>
 </body>
 </html>
