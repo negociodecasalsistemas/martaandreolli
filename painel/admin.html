@@ -376,10 +376,15 @@ function editText(el, onText) {
   el.addEventListener('blur', () => el.removeAttribute('contenteditable'), { once: true });
 }
 function editListText(card, el) {
-  const idx = [...card.parentNode.children].indexOf(card), field = el.tagName === 'H3' ? 't' : 'd';
+  if (el.getAttribute('contenteditable') === 'true') return; /* já está editando: o toque só posiciona o cursor */
+  const idx = [...card.parentNode.children].indexOf(card), sv = () => state.services[idx];
   seedList('services');
-  editText(el, v => { if (state.services[idx]) { state.services[idx][field] = v; save(); } });
+  if (el.tagName === 'H3' || el.tagName === 'P') { const f = el.tagName === 'H3' ? 't' : 'd'; editText(el, v => { if (sv()) { sv()[f] = v; save(); } }); }
+  else if (el.tagName === 'LI') { const ul = el.parentNode; editText(el, () => { if (sv()) { sv().inc = [...ul.children].map(x => x.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean); save(); } }); }
+  else { const box = el.closest('.sv-price'); editText(el, () => { if (sv()) { sv().p = [...box.querySelectorAll('small,b')].filter(x => !x.closest('.sv-pick')).map(x => x.textContent.trim()).join(' ').replace(/\s+/g, ' ').trim(); save(); } }); }
 }
+/* botão "+ Adicionar serviço" que aparece no próprio site, logo abaixo dos cards */
+function addSvc() { ck = 'services'; mem.set('ck', 'services'); tab('cards'); renderCards(); const b = $('#c-add'); if (b) b.click(); }
 function editWorkText(el) {
   const idx = W.__lbCur ? W.__lbCur() : 0, field = el.id === 'lbTitle' ? 't' : 'd';
   seedList('works');
@@ -409,13 +414,25 @@ function bind() {
   const st = D.createElement('style');
   st.textContent = '.__hov{outline:1px dashed #b88555!important;outline-offset:2px;cursor:pointer!important}.__sel{outline:2px solid #8f5f3a!important;outline-offset:2px}[contenteditable=true]{cursor:text!important}';
   D.head.appendChild(st);
+  const g = D.getElementById('svcGrid');
+  if (g && !D.getElementById('svcAddAdm')) {
+    const ab = D.createElement('button'); ab.id = 'svcAddAdm'; ab.type = 'button'; ab.setAttribute('data-noedit', ''); ab.textContent = '+ Adicionar serviço';
+    ab.style.cssText = 'display:block;margin:20px auto 0;padding:14px 24px;border-radius:999px;border:2px dashed #b88555;background:#fff;color:#8f5f3a;font:600 15px/1 sans-serif;cursor:pointer';
+    g.parentNode.insertBefore(ab, g.nextSibling);
+  }
   let hov = null;
   D.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[data-eid]'); if (hov) hov.classList.remove('__hov'); hov = el; if (el && el !== sel) el.classList.add('__hov'); });
   D.addEventListener('click', e => {
     const tg = e.target; if (!tg || !tg.closest) return;
+    if (tg.closest('#svcAddAdm')) { e.preventDefault(); e.stopImmediatePropagation(); addSvc(); return; }
     if (isEditTab()) {
       const card = tg.closest('#svcGrid .card'), lb = tg.closest('#vLb');
-      if (card && (tg.tagName === 'H3' || tg.tagName === 'P')) { e.preventDefault(); e.stopImmediatePropagation(); sel = null; editListText(card, tg); return; }
+      if (card && !tg.closest('.sv-more')) {
+        e.preventDefault(); e.stopImmediatePropagation(); sel = null;
+        const txtEl = tg.closest('.sv-bd h3, .sv-bd p, .sv-inc li, .sv-price b, .sv-price small');
+        if (txtEl && !txtEl.closest('.sv-pick')) editListText(card, txtEl); else openCards('services', [...card.parentNode.children].indexOf(card)); /* foto, ícone ou duração: abre o editor do card */
+        return;
+      }
       if (lb && (tg.id === 'lbTitle' || tg.id === 'lbDesc')) { e.preventDefault(); e.stopImmediatePropagation(); editWorkText(tg); return; }
       if (lb && tg.closest('#lbArt')) { e.preventDefault(); e.stopImmediatePropagation(); pickWorkPhoto(tg.closest('#lbArt')); return; }
       return; /* cards e trabalhos sem texto: o site abre normalmente (pop-up ou filtro) */
