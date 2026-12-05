@@ -416,9 +416,11 @@ function bind() {
   D.head.appendChild(st);
   const g = D.getElementById('svcGrid');
   if (g && !D.getElementById('svcAddAdm')) {
-    const ab = D.createElement('button'); ab.id = 'svcAddAdm'; ab.type = 'button'; ab.setAttribute('data-noedit', ''); ab.textContent = '+ Adicionar serviço';
-    ab.style.cssText = 'display:block;margin:20px auto 0;padding:14px 24px;border-radius:999px;border:2px dashed #b88555;background:#fff;color:#8f5f3a;font:600 15px/1 sans-serif;cursor:pointer';
-    g.parentNode.insertBefore(ab, g.nextSibling);
+    /* card "+" no fim da grade de serviços (volta sozinho quando a lista é redesenhada) */
+    const ab = D.createElement('div'); ab.id = 'svcAddAdm'; ab.setAttribute('data-noedit', ''); ab.setAttribute('role', 'button'); ab.setAttribute('aria-label', 'Adicionar serviço'); ab.innerHTML = '<span style="font-size:54px;line-height:1">+</span><b style="font:600 13px sans-serif">Adicionar serviço</b>';
+    ab.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:200px;border:2px dashed #b88555;border-radius:22px;background:#fff;color:#8f5f3a;cursor:pointer;text-align:center;padding:10px';
+    g.appendChild(ab);
+    new MutationObserver(() => { if (ab.parentNode !== g) g.appendChild(ab); }).observe(g, { childList: true });
   }
   let hov = null;
   D.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[data-eid]'); if (hov) hov.classList.remove('__hov'); hov = el; if (el && el !== sel) el.classList.add('__hov'); });
@@ -429,7 +431,7 @@ function bind() {
       const card = tg.closest('#svcGrid .card'), lb = tg.closest('#vLb');
       if (card && !tg.closest('.sv-more')) {
         e.preventDefault(); e.stopImmediatePropagation(); sel = null;
-        const txtEl = tg.closest('.sv-bd h3, .sv-bd p, .sv-inc li, .sv-price b, .sv-price small');
+        const txtEl = tg.closest('.sv-bd h3, .sv-bd p, .sv-bd li, .sv-price b, .sv-price small');
         if (txtEl && !txtEl.closest('.sv-pick')) editListText(card, txtEl); else openCards('services', [...card.parentNode.children].indexOf(card)); /* foto, ícone ou duração: abre o editor do card */
         return;
       }
