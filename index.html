@@ -191,6 +191,24 @@ h2{font-size:clamp(2.3rem,4.6vw,3.7rem);margin-top:14px}
 .sl-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5);transition:background .3s,transform .3s}
 .sl-dots i.on{background:#fff;transform:scale(1.25)}
 .lb-art .sl .pic{position:relative}
+/* antes e depois: uma imagem só, com uma linha que o cliente arrasta para ver o antes e o depois */
+.ba-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+.ba-item{min-width:0}
+.ba-item:only-child{grid-column:1/-1;width:100%;max-width:760px;justify-self:center}
+.ba{position:relative;aspect-ratio:4/3;border-radius:24px;overflow:hidden;background:var(--lilac);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;box-shadow:0 30px 54px -34px rgba(22,18,15,.45);--p:50%;outline:none}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.ba .ba-b{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.ba-line{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 12px rgba(22,18,15,.35);pointer-events:none}
+.ba-knob{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;box-shadow:0 8px 22px rgba(22,18,15,.35);display:grid;place-items:center;color:var(--purple-deep);transition:transform .3s var(--ease)}
+.ba:hover .ba-knob,.ba.drag .ba-knob{transform:scale(1.1)}
+.ba-knob svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ba-tag{position:absolute;top:14px;z-index:2;padding:5px 12px;border-radius:999px;background:rgba(22,18,15,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
+.ba-tag.l{left:14px}.ba-tag.r{right:14px}
+.ba-cap{padding:16px 6px 0}
+.ba-cap b{display:block;font-family:var(--display);font-size:1.6rem;font-weight:500;line-height:1.1}
+.ba-cap span{display:block;margin-top:4px;color:var(--muted);font-size:.9rem}
+.ba-empty{grid-column:1/-1;padding:40px;border:2px dashed var(--line);border-radius:22px;text-align:center;color:var(--muted)}
+@media (max-width:760px){.ba-grid{grid-template-columns:1fr;gap:22px}.ba-cap b{font-size:1.35rem}}
 /* serviços separados em seções com título */
 .svc-groups{display:block}
 .svc-grp+.svc-grp{margin-top:56px}
@@ -652,7 +670,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
   <div class="wrap">
     <a class="logo" href="#topo" aria-label="Marta Andreolli, início"><i>M</i>Marta Andreolli</a>
     <nav class="nav" aria-label="Principal">
-      <a href="#servicos">Serviços</a><a href="#portfolio">Portfólio</a><a href="#sobre">Sobre</a><a href="#equipe">Equipe</a><a href="#depoimentos">Clientes</a><a href="#local">Local</a>
+      <a href="#servicos">Serviços</a><a href="#portfolio">Portfólio</a><a href="#antes" data-noedit>Antes e depois</a><a href="#sobre">Sobre</a><a href="#equipe">Equipe</a><a href="#depoimentos">Clientes</a><a href="#local">Local</a>
     </nav>
     <div class="hact" data-noedit>
       <button class="btn line" id="hLogin" type="button">Entrar</button>
@@ -713,6 +731,16 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
       <div class="filters" id="filters" role="group" aria-label="Filtrar portfólio"></div>
     </div>
     <div class="mosaic" id="mosaic"></div>
+  </div>
+</section>
+
+<section id="antes" data-noedit hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="eyebrow">Antes e depois</span><h2>Veja a <em>transformação</em></h2></div>
+      <p>Arraste a linha para os lados e compare o antes e o depois na mesma imagem.</p>
+    </div>
+    <div class="ba-grid" id="baGrid"></div>
   </div>
 </section>
 
@@ -799,7 +827,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
   <div class="wrap">
     <div class="foot">
       <div><a class="logo" href="#topo"><i>M</i>Marta Andreolli</a><p style="margin-top:16px;max-width:30ch">Studio de beleza com atendimento sob medida.</p><div class="soc" id="socials" data-noedit hidden></div></div>
-      <div><h4>Studio</h4><ul><li><a href="#servicos">Serviços</a></li><li><a href="#portfolio">Portfólio</a></li><li><a href="#equipe">Equipe</a></li><li><a href="#local">Onde estamos</a></li><li><a class="igl" href="#" target="_blank" rel="noopener" style="display:none">Instagram</a></li></ul></div>
+      <div><h4>Studio</h4><ul><li><a href="#servicos">Serviços</a></li><li><a href="#portfolio">Portfólio</a></li><li data-noedit><a href="#antes">Antes e depois</a></li><li><a href="#equipe">Equipe</a></li><li><a href="#local">Onde estamos</a></li><li><a class="igl" href="#" target="_blank" rel="noopener" style="display:none">Instagram</a></li></ul></div>
       <div><h4>Endereço</h4><p id="gAddrF">R. Gonçalves Crespo, nº 388<br>Vila Adélia, Sorocaba – SP<br>CEP 18080-140</p></div>
       <div><h4>Horários</h4><p id="gHrsF">Ter a sáb: 8h às 18h30<br>Dom e seg: fechado<br>(15) 99605-4322</p></div>
     </div>
@@ -1137,10 +1165,40 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     $$('#filters .pill').forEach(function(p){ p.setAttribute('aria-pressed', p.dataset.f===PF); });
   }
   function setFilter(id, go){ PF = id||''; applyFilter(); if(go){ var sec = $('#portfolio'); if(sec) sec.scrollIntoView({behavior:'smooth'}); } }
+  /* antes e depois: sempre duas imagens na mesma moldura; a linha separa o antes do depois */
+  var BA = [];
+  function renderBA(){
+    var sec = $('#antes'), g = $('#baGrid'), list = BA.filter(function(x){ return x && x.before && x.after; });
+    var adm = /[?&]admin=1/.test(location.search);
+    if(adm) list = BA.slice();
+    sec.hidden = !list.length && !adm;
+    g.innerHTML = list.length ? list.map(function(x){
+      var i = BA.indexOf(x);
+      return '<div class="ba-item"><div class="ba" role="slider" tabindex="0" aria-label="Comparar antes e depois: '+eh(x.t)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">'
+        + (x.after ? '<img src="'+eh(x.after)+'" alt="Depois" draggable="false">' : '')
+        + (x.before ? '<img class="ba-b" src="'+eh(x.before)+'" alt="Antes" draggable="false">' : '')
+        + '<span class="ba-tag l">Antes</span><span class="ba-tag r">Depois</span>'
+        + '<span class="ba-line"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></span></div>'
+        + (x.t||x.d ? '<div class="ba-cap" data-i="'+i+'">'+(x.t?'<b>'+eh(x.t)+'</b>':'')+(x.d?'<span>'+eh(x.d)+'</span>':'')+'</div>' : '')+'</div>';
+    }).join('') : '<div class="ba-empty">Nenhum antes e depois ainda. Adicione pela aba Cards → Antes/depois.</div>';
+    $$('.ba',g).forEach(initBA);
+  }
+  function initBA(el){
+    if(el._ba) return; el._ba = 1;
+    function set(v){ v = Math.max(0,Math.min(100,v)); el.style.setProperty('--p',v+'%'); el.setAttribute('aria-valuenow',Math.round(v)); }
+    function at(e){ var r = el.getBoundingClientRect(); set((e.clientX-r.left)/r.width*100); }
+    el.addEventListener('pointerdown',function(e){ el.classList.add('drag'); try{ el.setPointerCapture(e.pointerId); }catch(_){} at(e); });
+    el.addEventListener('pointermove',function(e){ if(el.classList.contains('drag')) at(e); });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(n){ el.addEventListener(n,function(){ el.classList.remove('drag'); }); });
+    el.addEventListener('keydown',function(e){
+      var v = parseFloat(el.style.getPropertyValue('--p'))||50;
+      if(e.key==='ArrowLeft'){ set(v-5); e.preventDefault(); } else if(e.key==='ArrowRight'){ set(v+5); e.preventDefault(); }
+    });
+  }
   function renderTeam(){
     $('#teamGrid').innerHTML = TEAM.map(function(p,i){return '<div class="pro"><div class="ph">'+art(40+i,p.pal||0,0)+pic(eh(p.photo!==undefined ? p.photo : TEAMPH[i]))+'</div><b>'+eh(p.n)+'</b><span>'+eh(p.r)+'</span></div>'}).join('');
   }
-  renderServices(); renderWorks();
+  renderServices(); renderWorks(); renderBA();
   $('#filters').addEventListener('click',function(e){ var b = e.target.closest('.pill'); if(b) setFilter(b.dataset.f); });
 
   /* equipe e depoimentos */
@@ -1858,10 +1916,11 @@ function onAct(e){
   hero.addEventListener('pointermove',function(e){ var r = hero.getBoundingClientRect(); glow.style.setProperty('--mx',(e.clientX-r.left)+'px'); glow.style.setProperty('--my',(e.clientY-r.top)+'px'); });
 
   /* API usada pelo CMS e pelo painel para trocar as listas sem recarregar */
-  var BUILTIN = JSON.parse(JSON.stringify({groups:[], services:SERVICES, works:WORKS.map(function(w){ var c = Object.assign({},w); c.photo = PHOTOS[w.id]; return c; }), team:TEAM.map(function(t,i){ var c = Object.assign({},t); c.photo = TEAMPH[i]; return c; })}));
+  var BUILTIN = JSON.parse(JSON.stringify({ba:[], groups:[], services:SERVICES, works:WORKS.map(function(w){ var c = Object.assign({},w); c.photo = PHOTOS[w.id]; return c; }), team:TEAM.map(function(t,i){ var c = Object.assign({},t); c.photo = TEAMPH[i]; return c; })}));
   window.__lists = {
     builtin: BUILTIN,
     set: function(kind, list){
+      if(kind==='ba'){ BA.length = 0; list.forEach(function(x){ BA.push(x); }); renderBA(); return; }
       if(kind==='groups'){ GROUPS.length = 0; list.forEach(function(x){ GROUPS.push(x); }); renderServices(); return; }
       var tgt = kind==='services' ? SERVICES : kind==='works' ? WORKS : TEAM;
       tgt.length = 0; list.forEach(function(x){ tgt.push(x); });
@@ -2027,6 +2086,16 @@ function onAct(e){
   function applyLists(c){
     if(!window.__lists || !c) return;
     if(Array.isArray(c.svcGroups)) window.__lists.set('groups', c.svcGroups.map(function(g){ return Object.assign({},g); }));
+    if(Array.isArray(c.ba)){
+      var tb = listTok.ba = (listTok.ba||0)+1, jb = [];
+      var ob = c.ba.map(function(x){
+        var y = Object.assign({},x);
+        ['before','after'].forEach(function(f){ if(/^fb:/.test(x[f]||'')){ y[f] = ''; jb.push(getImg(x[f].slice(3)).then(function(d){ y[f] = d || ''; })); } });
+        return y;
+      });
+      window.__lists.set('ba',ob);
+      if(jb.length) Promise.all(jb).then(function(){ if(listTok.ba===tb) window.__lists.set('ba',ob); });
+    }
     ['services','works','team'].forEach(function(k){
       var l = c[k]; if(!Array.isArray(l)) return;
       var tok = listTok[k] = (listTok[k]||0)+1, jobs = [];
