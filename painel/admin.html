@@ -54,6 +54,7 @@ button .ic{margin-right:6px}button.sq .ic{margin:0}
 .seg .ic{margin:0;width:15px;height:15px}
 .seg3{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin-bottom:10px}.seg3 i{width:calc((100% - 6px)/3);transform:translateX(calc(var(--k,0)*100%))}
 .seg3 button{justify-content:center;padding:7px 4px}
+.seg4{grid-template-columns:repeat(4,1fr)}.seg4 i{width:calc((100% - 6px)/4)}.seg4 button{font-size:11.5px}
 .it{position:relative;transition:box-shadow .4s,border-color .4s}.it.flash{border-color:var(--bl);box-shadow:0 0 0 3px rgba(184,133,85,.28)}
 .ith{display:flex;align-items:center;gap:8px;margin-bottom:2px}.ith b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mv{display:flex;gap:4px}.mv button{padding:5px 7px;line-height:0;border-radius:8px}.mv button:disabled{opacity:.35;cursor:default}
@@ -214,7 +215,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="app">
   <div class="bar">
     <strong>Painel</strong>
-    <select id="goto" title="Página do site que você está editando"><optgroup label="Página inicial"><option value="#topo">Topo</option><option value="#servicos">Serviços</option><option value="#portfolio">Portfólio</option><option value="#sobre">Sobre</option><option value="#equipe">Equipe</option><option value="#depoimentos">Clientes</option><option value="#local">Onde estamos</option></optgroup><optgroup label="Outras páginas"><option value="#agendar">Tela de agendamento</option></optgroup></select>
+    <select id="goto" title="Página do site que você está editando"><optgroup label="Página inicial"><option value="#topo">Topo</option><option value="#servicos">Serviços</option><option value="#portfolio">Portfólio</option><option value="#antes">Antes e depois</option><option value="#sobre">Sobre</option><option value="#equipe">Equipe</option><option value="#depoimentos">Clientes</option><option value="#local">Onde estamos</option></optgroup><optgroup label="Outras páginas"><option value="#agendar">Tela de agendamento</option></optgroup></select>
     <div class="seg pdesk" id="vw" role="group" aria-label="Visualização"><i></i><button type="button" data-m="0" class="on" aria-pressed="true" title="Computador"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.2"/><path d="M8.5 20h7M12 16v4"/></svg><span>Computador</span></button><button type="button" data-m="1" aria-pressed="false" title="Celular"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/></svg><span>Celular</span></button></div>
     <button type="button" id="m-opt" aria-label="Opções do item selecionado">✎</button><span id="stat" class="hint"></span>
     <span class="sp"></span>
@@ -419,9 +420,9 @@ function bind() {
       if (lb && tg.closest('#lbArt')) { e.preventDefault(); e.stopImmediatePropagation(); openCards('works', W.__lbCur ? W.__lbCur() : 0); return; }
       return; /* cards e trabalhos sem texto: o site abre normalmente (pop-up ou filtro) */
     }
-    const c = e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #teamGrid .pro'); if (!c) return; /* na aba Editar, o clique edita o que foi tocado, sem trocar de aba */
+    const c = e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #teamGrid .pro, #baGrid .ba-cap'); if (!c) return; /* na aba Editar, o clique edita o que foi tocado, sem trocar de aba */
     e.preventDefault(); e.stopImmediatePropagation();
-    openCards(c.closest('#svcGrid') ? 'services' : c.closest('#mosaic') ? 'works' : 'team', c.dataset.i != null ? +c.dataset.i : [...c.parentNode.children].indexOf(c));
+    openCards(c.closest('#svcGrid') ? 'services' : c.closest('#mosaic') ? 'works' : c.closest('#baGrid') ? 'ba' : 'team', c.dataset.i != null ? +c.dataset.i : [...c.parentNode.children].indexOf(c));
   }, true);
   D.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #vLb')) return;
@@ -561,7 +562,7 @@ if (window.ResizeObserver) new ResizeObserver(fitStage).observe($('.stage'));
 
 
 /* ---------- cards: serviços, portfólio e equipe (adicionar, excluir, reordenar) ---------- */
-const KN = { services: ['Serviços', 'serviço'], works: ['Portfólio', 'trabalho'], team: ['Equipe', 'profissional'] }, KO = ['services', 'works', 'team'];
+const KN = { services: ['Serviços', 'serviço'], works: ['Portfólio', 'trabalho'], ba: ['Antes/depois', 'antes e depois'], team: ['Equipe', 'profissional'] }, KO = ['services', 'works', 'ba', 'team'];
 let ck = mem.get('ck', 'services');
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const txt = el => (el ? el.textContent.trim() : '');
@@ -578,6 +579,7 @@ function seedList(k) {
   const Bn = W.__lists.builtin;
   if (k === 'services') state.services = JSON.parse(JSON.stringify(Bn.services || []));
   else if (k === 'works') state.works = $$('#mosaic .tile', D).map((t, i) => { const b = Bn.works[i] || {}, ph = photoOf(t); return { id: b.id || uid('w'), cat: t.dataset.cat || '', t: txt(t.querySelector('.over b')), d: b.d || '', who: b.who || '', time: b.time || '', cls: b.cls || '', pal: b.pal || 0, photo: ph, photos: ph ? [ph] : [] }; });
+  else if (k === 'ba') state.ba = [];
   else state.team = $$('#teamGrid .pro', D).map((t, i) => ({ n: txt(t.querySelector('b')), r: txt(t.querySelector('span')), pal: (Bn.team[i] || {}).pal || 0, photo: photoOf(t) }));
 }
 const svcList = () => Array.isArray(state.services) ? state.services : ((W && W.__lists && W.__lists.builtin.services) || []);
@@ -609,6 +611,10 @@ function photoBox(it) {
   const ph = it.photo || '', own = /^fb:/.test(ph);
   return `<label>Foto</label><div class="row" style="align-items:center"><img class="th" data-th="${esc(ph)}" alt="" style="flex:0 0 64px"><div><input data-k="photo" value="${own ? '' : esc(ph)}" placeholder="${own ? 'foto enviada do computador' : 'link da imagem'}"><input type="file" accept="image/*" data-up style="margin-top:6px"></div></div>`;
 }
+function baImg(it, key, lab) {
+  const v = it[key] || '', own = /^fb:/.test(v);
+  return `<label>${lab}</label><div class="row" style="align-items:center"><img class="th" data-th="${esc(v)}" alt="" style="flex:0 0 64px"><div><input data-k="${key}" value="${own ? '' : esc(v)}" placeholder="${own ? 'imagem enviada do computador' : 'link da imagem'}"><input type="file" accept="image/*" data-bup="${key}" style="margin-top:6px"></div></div>`;
+}
 function itemHTML(k, it, i, n) {
   const sameG = x => k !== 'services' || gkey(x) === gkey(it), canUp = state[k].slice(0, i).some(sameG), canDn = state[k].slice(i + 1).some(sameG);
   const mv = `<span class="mv"><button class="sq" data-mv="-1" title="Subir" ${!canUp ? 'disabled' : ''}>${I('up')}</button><button class="sq" data-mv="1" title="Descer" ${!canDn ? 'disabled' : ''}>${I('down')}</button><button class="sq dng" data-del title="Excluir">${I('trash')}</button></span>`;
@@ -628,6 +634,11 @@ function itemHTML(k, it, i, n) {
       + `<div class="row"><div>${fld('Profissional', 'who', it.who)}</div><div>${fld('Duração do trabalho (opcional)', 'time', it.time, '1h30')}</div></div>`
       + `<div class="row"><div><label>Tamanho no mosaico</label><select data-k="cls">${[['', 'Normal'], ['tall', 'Alto'], ['wide', 'Largo']].map(o => `<option value="${o[0]}" ${(it.cls || '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>`
       + photosBox(it);
+  } else if (k === 'ba') {
+    title = it.t;
+    body = fld('Título (opcional)', 't', it.t || '', 'ex.: Manicure em gel') + fld('Texto (opcional)', 'd', it.d || '', 'ex.: Resultado após 1 sessão')
+      + baImg(it, 'before', 'Imagem ANTES') + baImg(it, 'after', 'Imagem DEPOIS')
+      + `<p class="hint">Sempre duas imagens, do mesmo tamanho e enquadramento se possível. No site, a cliente arrasta uma linha para comparar.</p>`;
   } else {
     title = it.n;
     body = fld('Nome', 'n', it.n) + fld('Função', 'r', it.r, 'Colorista') + photoBox(it);
@@ -645,7 +656,7 @@ function renderCards(focus) {
     if (hasG) { const g = gkey(L[i]); if (g !== last) { last = g; const gt = g ? (state.svcGroups.find(x => x.id === g) || {}).t : ''; items += `<div style="margin:16px 0 2px;font:700 11px sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8f5f3a">${g ? esc(gt || 'Sem título') : 'Sem seção'}</div>`; } }
     items += itemHTML(ck, L[i], i, L.length);
   });
-  p.innerHTML = `<div class="seg seg3" style="--k:${KO.indexOf(ck)}"><i></i>${KO.map(k => `<button type="button" data-k2="${k}" class="${k === ck ? 'on' : ''}">${KN[k][0]}</button>`).join('')}</div>`
+  p.innerHTML = `<div class="seg seg3 seg4" style="--k:${KO.indexOf(ck)}"><i></i>${KO.map(k => `<button type="button" data-k2="${k}" class="${k === ck ? 'on' : ''}">${KN[k][0]}</button>`).join('')}</div>`
     + `<p class="hint">Tudo que você muda aqui aparece no site na hora. Você também pode clicar num card dentro do site, à esquerda, para vir direto até ele.</p>`
     + (ck === 'works' ? `<p class="hint">O portfólio é separado dos serviços: mostra só trabalhos já realizados (imagens, título e texto), sem valores e sem botão de agendar.</p>` : '')
     + (ck === 'services' ? grpBox() : '')
@@ -673,6 +684,7 @@ $('#p-cards').addEventListener('click', async e => {
   if (e.target.closest('#c-add')) {
     const n = L.length;
     L.push(ck === 'services' ? { id: uid('s'), ic: 'brilho', t: 'Novo serviço', d: '', inc: 'Item 1\nItem 2\nItem 3', p: 'a partir de R$ 100', dur: '', g: '', photo: '', photos: [] }
+      : ck === 'ba' ? { id: uid('b'), t: '', d: '', before: '', after: '' }
       : ck === 'works' ? { id: uid('w'), cat: '', t: 'Novo trabalho', d: 'Conte o que foi feito.', who: '', time: '', cls: '', pal: n % 9, photo: '', photos: [] }
       : { n: 'Novo nome', r: 'Função', pal: n % 9, photo: '' });
     changed(ck); return renderCards(n);
@@ -695,7 +707,7 @@ $('#p-cards').addEventListener('click', async e => {
   else if (del) {
     const nome = it.t || it.n || 'este item';
     if (!await UI.confirm('“' + nome + '” sai do site' + (ck === 'services' ? ' e deixa de aparecer no agendamento' : '') + '.', { title: 'Excluir ' + KN[ck][1] + '?', ok: 'Excluir', cancel: 'Manter', danger: true })) return;
-    phs(it).forEach(dropImg); dropImg(it.photo);
+    if (ck === 'ba') { dropImg(it.before); dropImg(it.after); } else { phs(it).forEach(dropImg); dropImg(it.photo); }
     L.splice(i, 1); changed(ck); renderCards();
   } else if (ic) { it.ic = ic.dataset.ic; changed(ck); $$('[data-ic]', card).forEach(b => b.classList.toggle('on', b === ic)); }
 });
@@ -710,6 +722,18 @@ $('#p-cards').addEventListener('input', e => {
 });
 $('#p-cards').addEventListener('change', async e => {
   if (e.target.dataset.k === 'g') { const c0 = e.target.closest('.it'); if (c0) renderCards(+c0.dataset.i); return; }
+  if (e.target.hasAttribute('data-bup')) {
+    const f0 = e.target.files[0], c0 = e.target.closest('.it'), key = e.target.dataset.bup; if (!f0 || !c0) return;
+    const i0 = +c0.dataset.i, it0 = state[ck][i0];
+    try {
+      stat('Otimizando imagem…');
+      const out = await fitImage(f0, { max: 1400 });
+      const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+      dropImg(it0[key]); it0[key] = 'fb:' + id; changed(ck); stat('Imagem salva ✓'); renderCards(i0);
+    } catch (er) { stat('Erro na imagem: ' + er.message, 1); UI.alert(er.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
+    return;
+  }
   if (e.target.hasAttribute('data-pup')) {
     const fl = [...(e.target.files || [])], c0 = e.target.closest('.it'); if (!fl.length || !c0) return;
     const i0 = +c0.dataset.i, it0 = state[ck][i0], P = phs(it0);
