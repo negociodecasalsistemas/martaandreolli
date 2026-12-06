@@ -377,7 +377,7 @@ function editText(el, onText) {
 }
 function editListText(card, el) {
   if (el.getAttribute('contenteditable') === 'true') return; /* já está editando: o toque só posiciona o cursor */
-  const idx = [...card.parentNode.children].indexOf(card), sv = () => state.services[idx];
+  const idx = +card.dataset.i, sv = () => state.services[idx];
   seedList('services');
   if (el.tagName === 'H3' || el.tagName === 'P') { const f = el.tagName === 'H3' ? 't' : 'd'; editText(el, v => { if (sv()) { sv()[f] = v; save(); } }); }
   else if (el.tagName === 'LI') { const ul = el.parentNode; editText(el, () => { if (sv()) { sv().inc = [...ul.children].map(x => x.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean); save(); } }); }
@@ -389,26 +389,6 @@ function editWorkText(el) {
   const idx = W.__lbCur ? W.__lbCur() : 0, field = el.id === 'lbTitle' ? 't' : 'd';
   seedList('works');
   editText(el, v => { if (state.works[idx]) { state.works[idx][field] = v; save(); } });
-}
-async function upWorkPhoto(idx, img, f) {
-  try {
-    stat('Otimizando imagem…');
-    const out = await fitImage(f, { max: 1400 });
-    stat('Salvando imagem…');
-    const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
-    seedList('works');
-    const prev = state.works[idx] && state.works[idx].photo; if (prev && /^fb:/.test(prev)) db.doc('imgs/' + prev.slice(3)).delete().catch(() => {});
-    if (state.works[idx]) state.works[idx].photo = 'fb:' + id;
-    img.removeAttribute('srcset'); img.setAttribute('src', out.url); save();
-    stat('Foto salva ✓');
-  } catch (e) { stat('Erro na imagem: ' + e.message, 1); UI.alert(e.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
-}
-function pickWorkPhoto(box) {
-  const img = box.querySelector('img'), idx = W.__lbCur ? W.__lbCur() : 0; if (!img) return;
-  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*';
-  fi.onchange = () => { const f = fi.files[0]; if (f) upWorkPhoto(idx, img, f); };
-  fi.click();
 }
 function bind() {
   const st = D.createElement('style');
@@ -432,16 +412,16 @@ function bind() {
       if (card && !tg.closest('.sv-more')) {
         e.preventDefault(); e.stopImmediatePropagation(); sel = null;
         const txtEl = tg.closest('.sv-bd h3, .sv-bd p, .sv-bd li, .sv-price b, .sv-price small');
-        if (txtEl && !txtEl.closest('.sv-pick')) editListText(card, txtEl); else openCards('services', [...card.parentNode.children].indexOf(card)); /* foto, ícone ou duração: abre o editor do card */
+        if (txtEl && !txtEl.closest('.sv-pick')) editListText(card, txtEl); else openCards('services', +card.dataset.i); /* foto, ícone ou duração: abre o editor do card */
         return;
       }
       if (lb && (tg.id === 'lbTitle' || tg.id === 'lbDesc')) { e.preventDefault(); e.stopImmediatePropagation(); editWorkText(tg); return; }
-      if (lb && tg.closest('#lbArt')) { e.preventDefault(); e.stopImmediatePropagation(); pickWorkPhoto(tg.closest('#lbArt')); return; }
+      if (lb && tg.closest('#lbArt')) { e.preventDefault(); e.stopImmediatePropagation(); openCards('works', W.__lbCur ? W.__lbCur() : 0); return; }
       return; /* cards e trabalhos sem texto: o site abre normalmente (pop-up ou filtro) */
     }
     const c = e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #teamGrid .pro'); if (!c) return; /* na aba Editar, o clique edita o que foi tocado, sem trocar de aba */
     e.preventDefault(); e.stopImmediatePropagation();
-    openCards(c.closest('#svcGrid') ? 'services' : c.closest('#mosaic') ? 'works' : 'team', [...c.parentNode.children].indexOf(c));
+    openCards(c.closest('#svcGrid') ? 'services' : c.closest('#mosaic') ? 'works' : 'team', c.dataset.i != null ? +c.dataset.i : [...c.parentNode.children].indexOf(c));
   }, true);
   D.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #vLb')) return;
@@ -597,41 +577,57 @@ function seedList(k) {
   if (Array.isArray(state[k])) return;
   const Bn = W.__lists.builtin;
   if (k === 'services') state.services = JSON.parse(JSON.stringify(Bn.services || []));
-  else if (k === 'works') state.works = $$('#mosaic .tile', D).map((t, i) => { const b = Bn.works[i] || {}; return { id: b.id || uid('w'), cat: t.dataset.cat || '', lines: (t.dataset.svcs || '').split(' ').filter(Boolean).map(id => ({ svc: id, n: '', p: ((Bn.services || []).find(x => x.id === id) || {}).p || '' })), t: txt(t.querySelector('.over b')), d: b.d || '', who: b.who || '', time: b.time || '', cls: b.cls || '', pal: b.pal || 0, svc: '', photo: photoOf(t) }; });
+  else if (k === 'works') state.works = $$('#mosaic .tile', D).map((t, i) => { const b = Bn.works[i] || {}, ph = photoOf(t); return { id: b.id || uid('w'), cat: t.dataset.cat || '', t: txt(t.querySelector('.over b')), d: b.d || '', who: b.who || '', time: b.time || '', cls: b.cls || '', pal: b.pal || 0, photo: ph, photos: ph ? [ph] : [] }; });
   else state.team = $$('#teamGrid .pro', D).map((t, i) => ({ n: txt(t.querySelector('b')), r: txt(t.querySelector('span')), pal: (Bn.team[i] || {}).pal || 0, photo: photoOf(t) }));
 }
 const svcList = () => Array.isArray(state.services) ? state.services : ((W && W.__lists && W.__lists.builtin.services) || []);
 const GUESS = { Cabelo: 'corte', 'Coloração': 'cor', Unhas: 'unhas', Maquiagem: 'make', 'Estética': 'este' };
-const svcOfWork = it => { const sv = svcList(); if (it.svc && sv.some(x => x.id === it.svc)) return it.svc; const g = GUESS[it.cat]; return sv.some(x => x.id === g) ? g : ''; };
-const derivedLines = it => { const s = svcOfWork(it); return s ? [{ svc: s, n: '', p: (svcList().find(x => x.id === s) || {}).p || '' }] : []; };
-const ensureLines = it => { if (!Array.isArray(it.lines) || !it.lines.length) it.lines = derivedLines(it).length ? derivedLines(it) : [{ svc: '', n: '', p: '' }]; return it.lines; };
-const linesHTML = (it, sv) => `<label>Serviços e valores deste trabalho</label><p class="hint" style="margin:0 0 6px">No site aparece só a imagem. Ao tocar, a cliente vê cada serviço com o valor e agenda.</p>`
-  + ensureLines(it).map((l, j) => `<div class="card ln" data-j="${j}" style="margin:6px 0;padding:8px"><div class="row"><select data-l="svc"><option value="">Escolha o serviço</option>${sv.map(x => `<option value="${esc(x.id)}" ${l.svc === x.id ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select><button class="sq dng" data-ldel title="Remover" style="flex:0 0 auto">${I('trash')}</button></div><div class="row" style="margin-top:6px"><input data-l="n" value="${esc(l.n || '')}" placeholder="O que é (ex.: Corte feminino)"><input data-l="p" value="${esc(l.p || '')}" placeholder="R$ 120" style="flex:0 0 38%"></div><input data-l="dur" value="${esc(l.dur || '')}" placeholder="Duração deste item (ex.: 1h30)" style="margin-top:6px"></div>`).join('')
-  + `<button type="button" class="addb" data-ladd style="margin:6px 0 4px">${I('plus')}Adicionar serviço</button>`;
 const applyKind = k => { if (W && W.__cms) W.__cms.applyLists({ [k]: state[k] }); };
 const changed = k => { save(); applyKind(k); };
+/* seções dos serviços */
+const gkey = it => (state.svcGroups || []).some(g => g.id === it.g) ? it.g : '';
+const changedG = () => { save(); if (W && W.__cms) W.__cms.applyLists({ svcGroups: state.svcGroups }); };
+const svcOrder = L => { const out = []; ['', ...(state.svcGroups || []).map(g => g.id)].forEach(g => L.forEach((it, i) => { if (gkey(it) === g) out.push(i); })); return out; };
+/* imagens (várias): it.photos; it.photo guarda sempre a primeira */
+const phs = it => { if (!Array.isArray(it.photos)) it.photos = it.photo ? [it.photo] : []; return it.photos; };
+const syncPh = it => { it.photo = (it.photos && it.photos[0]) || ''; };
+const dropImg = p => { if (/^fb:/.test(p || '')) db.doc('imgs/' + p.slice(3)).delete().catch(() => {}); };
+function photosBox(it) {
+  const L = phs(it);
+  return `<label>Imagens (${L.length})</label><p class="hint" style="margin:0 0 6px">Com mais de uma imagem, o site mostra em slides, passando para a esquerda a cada 4 segundos.</p>`
+    + `<div class="row wrap" style="gap:10px;align-items:center">${L.map((p, j) => `<div style="position:relative;flex:0 0 64px"><img class="th" data-th="${esc(p)}" alt="">`
+      + `<button type="button" class="sq dng" data-pdel="${j}" title="Remover" style="position:absolute;top:-7px;right:-7px;padding:1px 6px;line-height:1.3;border-radius:999px">×</button>`
+      + (j ? `<button type="button" class="sq" data-pmv="${j}" title="Mover para a esquerda" style="position:absolute;bottom:-7px;left:-7px;padding:1px 6px;line-height:1.3;border-radius:999px">‹</button>` : '') + `</div>`).join('')}</div>`
+    + `<input type="file" accept="image/*" multiple data-pup style="margin-top:8px"><div class="row" style="margin-top:6px"><input data-purl placeholder="ou cole o link de uma imagem"><button type="button" data-padd style="flex:0 0 auto">Adicionar</button></div>`;
+}
+const grpBox = () => { const G = state.svcGroups;
+  return `<div class="card" id="grpbox"><label style="margin-top:0">Seções dos serviços</label><p class="hint" style="margin:0 0 6px">Crie os títulos (ex.: Manicure e Pedicure) e, em cada serviço abaixo, escolha a seção dele. No site, cada seção aparece com o título e os cards logo abaixo.</p>`
+    + G.map((g, j) => `<div class="row grp" data-j="${j}" style="align-items:center;margin:6px 0"><input data-g="t" value="${esc(g.t)}" placeholder="Título da seção"><span class="mv" style="flex:0 0 auto"><button class="sq" data-gmv="-1" title="Subir" ${j === 0 ? 'disabled' : ''}>${I('up')}</button><button class="sq" data-gmv="1" title="Descer" ${j === G.length - 1 ? 'disabled' : ''}>${I('down')}</button><button class="sq dng" data-gdel title="Excluir seção">${I('trash')}</button></span></div>`).join('')
+    + `<button type="button" class="addb" id="g-add" style="margin-bottom:0">${I('plus')}Adicionar seção</button></div>`; };
 const fld = (lab, key, v, ph, list) => `<label>${lab}</label><input data-k="${key}" value="${esc(v)}" placeholder="${esc(ph || '')}"${list ? ' list="' + list + '"' : ''}>`;
 function photoBox(it) {
   const ph = it.photo || '', own = /^fb:/.test(ph);
   return `<label>Foto</label><div class="row" style="align-items:center"><img class="th" data-th="${esc(ph)}" alt="" style="flex:0 0 64px"><div><input data-k="photo" value="${own ? '' : esc(ph)}" placeholder="${own ? 'foto enviada do computador' : 'link da imagem'}"><input type="file" accept="image/*" data-up style="margin-top:6px"></div></div>`;
 }
 function itemHTML(k, it, i, n) {
-  const mv = `<span class="mv"><button class="sq" data-mv="-1" title="Subir" ${i === 0 ? 'disabled' : ''}>${I('up')}</button><button class="sq" data-mv="1" title="Descer" ${i === n - 1 ? 'disabled' : ''}>${I('down')}</button><button class="sq dng" data-del title="Excluir">${I('trash')}</button></span>`;
+  const sameG = x => k !== 'services' || gkey(x) === gkey(it), canUp = state[k].slice(0, i).some(sameG), canDn = state[k].slice(i + 1).some(sameG);
+  const mv = `<span class="mv"><button class="sq" data-mv="-1" title="Subir" ${!canUp ? 'disabled' : ''}>${I('up')}</button><button class="sq" data-mv="1" title="Descer" ${!canDn ? 'disabled' : ''}>${I('down')}</button><button class="sq dng" data-del title="Excluir">${I('trash')}</button></span>`;
   let body = '', title = '';
   if (k === 'services') {
     title = it.t;
-    body = fld('Nome', 't', it.t) + `<div class="row"><div>${fld('Valor', 'p', it.p || '', 'ex.: a partir de R$ 120')}</div><div>${fld('Duração', 'dur', it.dur || '', 'ex.: 1h30, 45 min')}</div></div>`
+    body = fld('Nome', 't', it.t)
+      + `<label>Seção (onde o card aparece)</label><select data-k="g"><option value="">Sem seção</option>${(state.svcGroups || []).map(g => `<option value="${esc(g.id)}" ${it.g === g.id ? 'selected' : ''}>${esc(g.t || 'Sem título')}</option>`).join('')}</select>`
+      + `<div class="row"><div>${fld('Valor', 'p', it.p || '', 'ex.: a partir de R$ 120')}</div><div>${fld('Duração', 'dur', it.dur || '', 'ex.: 1h30, 45 min')}</div></div>`
       + `<label>O que inclui (um item por linha)</label><textarea data-k="inc" rows="4" placeholder="Corte&#10;Escova&#10;Finalização">${esc(Array.isArray(it.inc) ? it.inc.join('\n') : (it.inc || ''))}</textarea>`
       + `<label>Descrição (só para você, não aparece no site)</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
-      + photoBox(it) + `<p class="hint">No site o card mostra foto, nome, a lista, o valor e a duração. A cliente marca os serviços e vê o total na hora.</p>`
+      + photosBox(it) + `<p class="hint">No site o card mostra foto, nome, a lista, o valor e a duração. A cliente marca os serviços e vê o total na hora.</p>`
       + `<label>Ícone</label><div class="icp">${SVC_IC.map(n => `<button type="button" class="${it.ic === n ? 'on' : ''}" data-ic="${n}" title="${n}">${icoSvg(n)}</button>`).join('')}</div>`;
   } else if (k === 'works') {
     title = it.t;
-    const sv = svcList();
-    body = fld('Título', 't', it.t) + `<label>Descrição</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
-      + `<div class="row"><div>${fld('Profissional', 'who', it.who)}</div><div>${fld('Duração (usada na agenda)', 'time', it.time, '1h30')}</div></div>`
+    body = fld('Título', 't', it.t) + fld('Categoria (opcional: cria o filtro do portfólio)', 'cat', it.cat || '', 'ex.: Unhas, Cabelo, Maquiagem') + `<label>Descrição</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
+      + `<div class="row"><div>${fld('Profissional', 'who', it.who)}</div><div>${fld('Duração do trabalho (opcional)', 'time', it.time, '1h30')}</div></div>`
       + `<div class="row"><div><label>Tamanho no mosaico</label><select data-k="cls">${[['', 'Normal'], ['tall', 'Alto'], ['wide', 'Largo']].map(o => `<option value="${o[0]}" ${(it.cls || '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>`
-      + linesHTML(it, sv) + photoBox(it);
+      + photosBox(it);
   } else {
     title = it.n;
     body = fld('Nome', 'n', it.n) + fld('Função', 'r', it.r, 'Colorista') + photoBox(it);
@@ -642,44 +638,70 @@ function renderCards(focus) {
   const p = $('#p-cards');
   if (!W || !W.__lists) { p.innerHTML = '<p class="hint">Carregando o site…</p>'; return; }
   seedList(ck); const L = state[ck];
+  if (!Array.isArray(state.svcGroups)) state.svcGroups = [];
+  const hasG = ck === 'services' && state.svcGroups.length, order = ck === 'services' ? svcOrder(L) : L.map((_, i) => i);
+  let items = '', last = null;
+  order.forEach(i => {
+    if (hasG) { const g = gkey(L[i]); if (g !== last) { last = g; const gt = g ? (state.svcGroups.find(x => x.id === g) || {}).t : ''; items += `<div style="margin:16px 0 2px;font:700 11px sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8f5f3a">${g ? esc(gt || 'Sem título') : 'Sem seção'}</div>`; } }
+    items += itemHTML(ck, L[i], i, L.length);
+  });
   p.innerHTML = `<div class="seg seg3" style="--k:${KO.indexOf(ck)}"><i></i>${KO.map(k => `<button type="button" data-k2="${k}" class="${k === ck ? 'on' : ''}">${KN[k][0]}</button>`).join('')}</div>`
     + `<p class="hint">Tudo que você muda aqui aparece no site na hora. Você também pode clicar num card dentro do site, à esquerda, para vir direto até ele.</p>`
-    + L.map((it, i) => itemHTML(ck, it, i, L.length)).join('')
+    + (ck === 'works' ? `<p class="hint">O portfólio é separado dos serviços: mostra só trabalhos já realizados (imagens, título e texto), sem valores e sem botão de agendar.</p>` : '')
+    + (ck === 'services' ? grpBox() : '')
+    + items
     + `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`;
   $$('[data-th]', p).forEach(im => { const v = im.dataset.th; if (!v) return; if (/^fb:/.test(v)) W.__cms.getImg(v.slice(3)).then(d => { if (d) im.src = d; }); else im.src = v; });
-  if (focus != null) { const el = $$('.it', p)[focus]; if (el) { if (isPh()) p.scrollTo({ top: p.scrollTop + el.getBoundingClientRect().top - p.getBoundingClientRect().top - 90, behavior: 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
+  if (focus != null) { const el = $('.it[data-i="' + focus + '"]', p); if (el) { if (isPh()) p.scrollTo({ top: p.scrollTop + el.getBoundingClientRect().top - p.getBoundingClientRect().top - 90, behavior: 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
 }
 function openCards(k, i) { ck = k; mem.set('ck', k); tab('cards'); renderCards(i); }
 $('#p-cards').addEventListener('click', async e => {
   const L = state[ck]; const s3 = e.target.closest('[data-k2]');
   if (s3) { ck = s3.dataset.k2; mem.set('ck', ck); return renderCards(); }
+  if (ck === 'services' && Array.isArray(state.svcGroups)) {
+    const G = state.svcGroups;
+    if (e.target.closest('#g-add')) { G.push({ id: uid('g'), t: 'Nova seção' }); changedG(); return renderCards(); }
+    const gm = e.target.closest('[data-gmv]'), gd = e.target.closest('[data-gdel]');
+    if (gm || gd) {
+      const j = +e.target.closest('.grp').dataset.j;
+      if (gm) { const k = j + +gm.dataset.gmv; if (k < 0 || k >= G.length) return; [G[j], G[k]] = [G[k], G[j]]; changedG(); return renderCards(); }
+      if (!await UI.confirm('A seção “' + (G[j].t || 'sem título') + '” sai do site. Os serviços dela continuam, só ficam sem seção.', { title: 'Excluir seção?', ok: 'Excluir', cancel: 'Manter', danger: true })) return;
+      const gid = G[j].id; (state.services || []).forEach(x => { if (x.g === gid) x.g = ''; }); G.splice(j, 1); changedG(); changed('services'); return renderCards();
+    }
+  }
   if (!L) return;
   if (e.target.closest('#c-add')) {
     const n = L.length;
-    L.push(ck === 'services' ? { id: uid('s'), ic: 'brilho', t: 'Novo serviço', d: '', inc: 'Item 1\nItem 2\nItem 3', p: 'a partir de R$ 100', dur: '', photo: '' }
-      : ck === 'works' ? { id: uid('w'), cat: '', t: 'Novo trabalho', d: 'Conte o que foi feito.', who: '', time: '', cls: '', pal: n % 9, svc: '', photo: '', lines: [{ svc: (svcList()[0] || {}).id || '', n: '', p: '' }] }
+    L.push(ck === 'services' ? { id: uid('s'), ic: 'brilho', t: 'Novo serviço', d: '', inc: 'Item 1\nItem 2\nItem 3', p: 'a partir de R$ 100', dur: '', g: '', photo: '', photos: [] }
+      : ck === 'works' ? { id: uid('w'), cat: '', t: 'Novo trabalho', d: 'Conte o que foi feito.', who: '', time: '', cls: '', pal: n % 9, photo: '', photos: [] }
       : { n: 'Novo nome', r: 'Função', pal: n % 9, photo: '' });
     changed(ck); return renderCards(n);
   }
-  const la = e.target.closest('[data-ladd]'), ld = e.target.closest('[data-ldel]');
-  if (la || ld) {
-    const c0 = e.target.closest('.it'), it0 = L[+c0.dataset.i]; ensureLines(it0);
-    if (la) it0.lines.push({ svc: '', n: '', p: '' }); else it0.lines.splice(+e.target.closest('.ln').dataset.j, 1);
-    changed(ck); return renderCards(+c0.dataset.i);
-  }
   const card = e.target.closest('.it'); if (!card) return; const i = +card.dataset.i, it = L[i];
   const mv = e.target.closest('[data-mv]'), del = e.target.closest('[data-del]'), ic = e.target.closest('[data-ic]');
-  if (mv) { const j = i + +mv.dataset.mv; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; changed(ck); renderCards(j); }
+  const pd = e.target.closest('[data-pdel]'), pm = e.target.closest('[data-pmv]'), pa = e.target.closest('[data-padd]');
+  if (pd || pm || pa) {
+    const P = phs(it);
+    if (pd) { dropImg(P[+pd.dataset.pdel]); P.splice(+pd.dataset.pdel, 1); }
+    else if (pm) { const j = +pm.dataset.pmv; if (j > 0) [P[j - 1], P[j]] = [P[j], P[j - 1]]; }
+    else { const inp = $('[data-purl]', card), v = (inp.value || '').trim(); if (!v) return; P.push(v); }
+    syncPh(it); changed(ck); return renderCards(i);
+  }
+  if (mv) {
+    const d = +mv.dataset.mv; let j = i + d;
+    if (ck === 'services') while (j >= 0 && j < L.length && gkey(L[j]) !== gkey(it)) j += d;
+    if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; changed(ck); renderCards(j);
+  }
   else if (del) {
     const nome = it.t || it.n || 'este item';
     if (!await UI.confirm('“' + nome + '” sai do site' + (ck === 'services' ? ' e deixa de aparecer no agendamento' : '') + '.', { title: 'Excluir ' + KN[ck][1] + '?', ok: 'Excluir', cancel: 'Manter', danger: true })) return;
-    if (/^fb:/.test(it.photo || '')) db.doc('imgs/' + it.photo.slice(3)).delete().catch(() => {});
+    phs(it).forEach(dropImg); dropImg(it.photo);
     L.splice(i, 1); changed(ck); renderCards();
   } else if (ic) { it.ic = ic.dataset.ic; changed(ck); $$('[data-ic]', card).forEach(b => b.classList.toggle('on', b === ic)); }
 });
 $('#p-cards').addEventListener('input', e => {
-  const lk = e.target.dataset.l;
-  if (lk) { const c0 = e.target.closest('.it'), ln = e.target.closest('.ln'); if (!c0 || !ln) return; ensureLines(state[ck][+c0.dataset.i])[+ln.dataset.j][lk] = e.target.value; return changed(ck); }
+  const gi = e.target.closest('.grp');
+  if (gi && e.target.dataset.g === 't') { const g = state.svcGroups[+gi.dataset.j]; if (!g) return; g.t = e.target.value; changedG(); $$('option[value="' + g.id + '"]', $('#p-cards')).forEach(o => { o.textContent = g.t || 'Sem título'; }); return; }
   const k = e.target.dataset.k, card = e.target.closest('.it'); if (!k || !card) return;
   const it = state[ck][+card.dataset.i]; it[k] = e.target.value;
   if (k === 'photo') { const th = $('.th', card); th.dataset.th = it.photo; if (it.photo) th.src = it.photo; }
@@ -687,6 +709,22 @@ $('#p-cards').addEventListener('input', e => {
   changed(ck);
 });
 $('#p-cards').addEventListener('change', async e => {
+  if (e.target.dataset.k === 'g') { const c0 = e.target.closest('.it'); if (c0) renderCards(+c0.dataset.i); return; }
+  if (e.target.hasAttribute('data-pup')) {
+    const fl = [...(e.target.files || [])], c0 = e.target.closest('.it'); if (!fl.length || !c0) return;
+    const i0 = +c0.dataset.i, it0 = state[ck][i0], P = phs(it0);
+    try {
+      for (let n = 0; n < fl.length; n++) {
+        stat('Otimizando imagem ' + (n + 1) + ' de ' + fl.length + '…');
+        const out = await fitImage(fl[n], { max: 1200 });
+        const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+        P.push('fb:' + id);
+      }
+      syncPh(it0); changed(ck); stat('Imagens salvas ✓'); renderCards(i0);
+    } catch (er) { syncPh(it0); changed(ck); stat('Erro na imagem: ' + er.message, 1); UI.alert(er.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); renderCards(i0); }
+    return;
+  }
   if (!e.target.hasAttribute('data-up') || !e.target.files[0]) return;
   const card = e.target.closest('.it'), i = +card.dataset.i, it = state[ck][i];
   try {
@@ -1242,11 +1280,8 @@ function renderHours() {
 const mc = { nome: '', sobre: '', tel: '', wa: true, svc: '', opt: '', optn: '', price: '', date: '', t: '' };
 let mcDone = null;
 const maskTel = v => { v = v.replace(/\D/g, '').slice(0, 11); return v.length > 10 ? '(' + v.slice(0, 2) + ') ' + v.slice(2, 7) + '-' + v.slice(7) : v.length > 6 ? '(' + v.slice(0, 2) + ') ' + v.slice(2, 6) + '-' + v.slice(6) : v.length > 2 ? '(' + v.slice(0, 2) + ') ' + v.slice(2) : v; };
-function optsOf(svc) {
-  const ws = Array.isArray(state.works) ? state.works : ((W && W.__lists && W.__lists.builtin.works) || []), out = [];
-  ws.forEach(w => { const ls = (w.lines && w.lines.length) ? w.lines : derivedLines(w); ls.forEach((l, i) => { if (l.svc === svc) out.push({ id: w.id + ':' + i, n: l.n || w.t, p: l.p || '' }); }); });
-  return out;
-}
+/* o portfólio não tem ligação com os serviços: o agendamento usa só o serviço e a duração dele */
+function optsOf(svc) { return []; }
 function drawMcOpt() {
   const b = $('#mc-optbox'); if (!b) return; const l = optsOf(mc.svc);
   b.innerHTML = (l.length ? `<label>O que a cliente quer fazer</label><select id="mc-opt"><option value="">Escolha…</option>${l.map(o => `<option value="${esc(o.id)}" ${o.id === mc.opt ? 'selected' : ''}>${esc(o.n)}${o.p ? ' — ' + esc(o.p) : ''}</option>`).join('')}</select>` : '')
