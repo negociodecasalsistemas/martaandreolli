@@ -22,11 +22,12 @@
     top.classList.toggle('on', y > 600);
     if (y < 900) { var stage = $('.stage'); if (stage && window.innerWidth > 980) stage.style.translate = '0 ' + (y * .09) + 'px'; }
     var now = '';
-    $$('main section[id]').forEach(function (s) { if (s.getBoundingClientRect().top < window.innerHeight * .4) now = s.id; });
+    $$('main section[id]').forEach(function (s) { var r = s.getBoundingClientRect(); if (!r.height) return; /* seção escondida (modo serviços / outra página) não conta */ if (r.top < window.innerHeight * .4) now = s.id; });
     $$('.nav a').forEach(function (a) { a.classList.toggle('fx-now', a.getAttribute('href') === '#' + now); });
   }
   window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
   onScroll();
+  new MutationObserver(function () { setTimeout(onScroll, 50); }).observe(root, { attributes: true, attributeFilter: ['class'] });
 
   /* surgimento ao rolar (inclui itens recriados pelo painel) */
   if ('IntersectionObserver' in window) {
