@@ -203,6 +203,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .pghd h2{margin:0;font-size:1.05rem}
   .pghd p{margin:2px 0 0;font-size:12.5px;color:var(--mut)}
   .pane{padding:10px 18px 24px}
+  /* Editar e Cores: o site ocupa a tela toda; o editor é uma janelinha flutuante que só aparece quando preciso */
+  body:not(.wide) .main{grid-template-columns:minmax(0,1fr)}
+  .stage{position:relative}
+  body:not(.wide) aside{position:fixed;z-index:30;right:16px;top:132px;width:380px;max-height:calc(100vh - 150px);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 50px -20px rgba(22,18,15,.45);overflow:hidden}
+  body:not(.wide) .pghd{display:none!important}
+  body[data-t=edit]:not(.ph-sel) aside{display:none}
+  body[data-t=edit]:not(.ph-sel) .stage::after{content:"Clique em qualquer texto ou imagem do site para editar";position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(22,18,15,.86);color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
   /* páginas que não precisam do site ao lado: ocupam a tela toda */
   body.wide .main{grid-template-columns:minmax(0,1fr)}
   body.wide .stage,body.wide #goto,body.wide #vw{display:none}
@@ -295,7 +302,7 @@ const TG = [['Dia a dia', ['agenda', 'marcar', 'fin']], ['Site', ['edit', 'cards
 const TMAP = Object.fromEntries(TABS.map(t => [t[0], t]));
 $('#tabs').innerHTML = TG.map(g => `<div class="tgrp"><small>${g[0]}</small><div>${g[1].map(k => { const t = TMAP[k]; return `<button data-t="${t[0]}" class="${t[0] === 'edit' ? 'on' : ''}">${I(t[1])}<span id="t-${t[0]}">${t[2]}</span></button>`; }).join('')}</div></div>`).join('');
 const PG = { fin: ['Financeiro', 'Entradas, saídas e resultado do salão.'], agenda: ['Agenda', 'Confirme, acompanhe e organize os agendamentos das clientes.'], marcar: ['Marcar horário', 'Encaixe uma cliente manualmente, inclusive em dias fechados ou lotados.'], edit: ['Editar o site', 'Clique em qualquer texto ou imagem do site ao lado para alterar.'], cards: ['Cards', 'Serviços, portfólio, antes e depois e equipe.'], rev: ['Avaliações', 'Depoimentos que aparecem no site.'], redes: ['Redes sociais', 'Links e Instagram exibidos no site.'], cores: ['Cores', 'Paleta do site, com visualização ao lado.'], hor: ['Horários', 'Dias e horários em que o salão atende.'], pay: ['Pagamento', 'Pix e cobrança do sinal.'], g: ['Google', 'Avaliações, endereço e mapa do Google.'], acc: ['Acessos', 'Quem pode entrar no painel.'] };
-const WIDE = ['fin', 'agenda', 'marcar', 'hor', 'pay', 'g', 'acc'];
+const WIDE = ['fin', 'agenda', 'marcar', 'hor', 'pay', 'g', 'acc', 'cards', 'rev', 'redes'];
 /* ---------- celular: barra inferior (Financeiro · Agenda · Ferramentas) ---------- */
 const MTB = [['fin', 'chart', 'Financeiro'], ['agenda', 'cal', 'Agenda'], ['tools', 'tool', 'Ferramentas']];
 const MORE = [['pay', 'pay', 'Pagamento'], ['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['hor', 'clock', 'Horários'], ['marcar', 'userplus', 'Marcar horário'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
@@ -572,7 +579,7 @@ function renderInsp() {
 
 /* ---------- abas ---------- */
 let lastMain = 'agenda';
-function tab(t) { mem.set('tab', t); document.body.classList.toggle('wide', WIDE.includes(t)); const pg = PG[t] || ['', '']; $('#pg-t').textContent = pg[0]; $('#pg-d').textContent = pg[1]; $('#pghd').style.display = pg[0] ? '' : 'none'; if (['fin', 'agenda'].includes(t)) lastMain = t; document.body.classList.toggle('ph-tool', !['fin', 'agenda', 'edit'].includes(t)); document.body.classList.remove('ph-open'); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'tools' && !['fin', 'agenda'].includes(t)))); document.body.classList.toggle('ph-edit', t === 'edit'); $$('#msheet [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'fin') renderFin(); if (t === 'pay') renderPay(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
+function tab(t) { mem.set('tab', t); document.body.dataset.t = t; document.body.classList.toggle('wide', WIDE.includes(t)); const pg = PG[t] || ['', '']; $('#pg-t').textContent = pg[0]; $('#pg-d').textContent = pg[1]; $('#pghd').style.display = pg[0] ? '' : 'none'; if (['fin', 'agenda'].includes(t)) lastMain = t; document.body.classList.toggle('ph-tool', !['fin', 'agenda', 'edit'].includes(t)); document.body.classList.remove('ph-open'); $$('#tabs button, #mtb button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'tools' && !['fin', 'agenda'].includes(t)))); document.body.classList.toggle('ph-edit', t === 'edit'); $$('#msheet [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'acc') renderAcc(); if (t === 'agenda') renderAgenda(); if (t === 'fin') renderFin(); if (t === 'pay') renderPay(); if (t === 'hor') renderHours(); if (t === 'marcar') renderMarcar(); if (t === 'cards') renderCards(); }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
 $('#goto').onchange = e => {
   if (!W) return; const v = e.target.value;
