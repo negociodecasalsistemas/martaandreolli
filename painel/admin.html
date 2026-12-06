@@ -206,8 +206,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   /* Editar e Cores: o site ocupa a tela toda; o editor é uma janelinha flutuante que só aparece quando preciso */
   body:not(.wide) .main{grid-template-columns:minmax(0,1fr)}
   .stage{position:relative}
-  body:not(.wide) aside{position:fixed;z-index:30;right:16px;top:132px;width:380px;max-height:calc(100vh - 150px);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 50px -20px rgba(22,18,15,.45);overflow:hidden}
-  body:not(.wide) .pghd{display:none!important}
+  body:not(.wide) aside{position:fixed;z-index:30;right:16px;top:132px;width:400px;max-height:var(--mh,calc(100vh - 150px));border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 50px -20px rgba(22,18,15,.45);overflow:hidden}
+  body:not(.wide) .pghd{display:flex;align-items:center;gap:8px;flex:none;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line);cursor:grab;user-select:none;-webkit-user-select:none;background:#faf6f0;touch-action:none}
+  body:not(.wide) .pghd:active{cursor:grabbing}
+  body:not(.wide) .pghd .pgtx{flex:1;min-width:0}
+  body:not(.wide) .pghd h2{font-size:.95rem}
+  body:not(.wide) .pghd p{display:none}
+  #pg-x{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;font-size:22px;line-height:1;color:var(--mut)}
+  #pg-x:hover{background:#efe6da;border:0}
+  body.wide #pg-x{display:none}
   body[data-t=edit]:not(.ph-sel) aside{display:none}
   body[data-t=edit]:not(.ph-sel) .stage::after{content:"Clique em qualquer texto ou imagem do site para editar";position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(22,18,15,.86);color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
   /* páginas que não precisam do site ao lado: ocupam a tela toda */
@@ -267,7 +274,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="main">
     <div class="stage"><iframe id="ifr" title="Site"></iframe></div>
     <aside>
-      <div class="pghd" id="pghd"><h2 id="pg-t"></h2><p id="pg-d"></p></div>
+      <div class="pghd" id="pghd" title="Arraste para mover · duplo clique volta ao lugar"><div class="pgtx"><h2 id="pg-t"></h2><p id="pg-d"></p></div><button type="button" id="pg-x" aria-label="Fechar">×</button></div>
       <div class="pane on" id="p-edit"></div>
       <div class="pane" id="p-cards"></div>
       <div class="pane" id="p-hor"></div>
@@ -302,7 +309,7 @@ const TG = [['Dia a dia', ['agenda', 'marcar', 'fin']], ['Site', ['edit', 'cards
 const TMAP = Object.fromEntries(TABS.map(t => [t[0], t]));
 $('#tabs').innerHTML = TG.map(g => `<div class="tgrp"><small>${g[0]}</small><div>${g[1].map(k => { const t = TMAP[k]; return `<button data-t="${t[0]}" class="${t[0] === 'edit' ? 'on' : ''}">${I(t[1])}<span id="t-${t[0]}">${t[2]}</span></button>`; }).join('')}</div></div>`).join('');
 const PG = { fin: ['Financeiro', 'Entradas, saídas e resultado do salão.'], agenda: ['Agenda', 'Confirme, acompanhe e organize os agendamentos das clientes.'], marcar: ['Marcar horário', 'Encaixe uma cliente manualmente, inclusive em dias fechados ou lotados.'], edit: ['Editar o site', 'Clique em qualquer texto ou imagem do site ao lado para alterar.'], cards: ['Cards', 'Serviços, portfólio, antes e depois e equipe.'], rev: ['Avaliações', 'Depoimentos que aparecem no site.'], redes: ['Redes sociais', 'Links e Instagram exibidos no site.'], cores: ['Cores', 'Paleta do site, com visualização ao lado.'], hor: ['Horários', 'Dias e horários em que o salão atende.'], pay: ['Pagamento', 'Pix e cobrança do sinal.'], g: ['Google', 'Avaliações, endereço e mapa do Google.'], acc: ['Acessos', 'Quem pode entrar no painel.'] };
-const WIDE = ['fin', 'agenda', 'marcar', 'hor', 'pay', 'g', 'acc', 'cards', 'rev', 'redes'];
+const WIDE = ['fin', 'agenda', 'marcar', 'hor', 'pay', 'g', 'acc'];
 /* ---------- celular: barra inferior (Financeiro · Agenda · Ferramentas) ---------- */
 const MTB = [['fin', 'chart', 'Financeiro'], ['agenda', 'cal', 'Agenda'], ['tools', 'tool', 'Ferramentas']];
 const MORE = [['pay', 'pay', 'Pagamento'], ['edit', 'pen', 'Editar'], ['cards', 'grid', 'Cards'], ['hor', 'clock', 'Horários'], ['marcar', 'userplus', 'Marcar horário'], ['rev', 'star', 'Avaliações'], ['redes', 'share', 'Redes'], ['cores', 'palette', 'Cores'], ['g', 'pin', 'Google'], ['acc', 'key', 'Acessos']];
@@ -409,7 +416,7 @@ const cleanHTML = el => {
   return c.innerHTML;
 };
 const INL = /^(A|B|I|EM|STRONG|SPAN|BR|SMALL|U|MARK|SUP|SUB|SVG|IMG)$/;
-const isLeaf = el => !/^(IMG|VIDEO|IFRAME|INPUT|SELECT|TEXTAREA|HR|BR)$/.test(el.tagName) && [...el.children].every(c => INL.test(c.tagName.toUpperCase())) && el.textContent.trim().length > 0;
+const isLeaf = el => !/^(IMG|VIDEO|IFRAME|INPUT|SELECT|TEXTAREA|HR|BR)$/.test(el.tagName) && [...el.children].every(c => INL.test(c.tagName.toUpperCase())) && (el.textContent.trim().length > 0 || (el.dataset && (state.edits[el.dataset.eid] || {}).h === ''));
 
 /* ---------- edição direta no site ---------- */
 const isEditTab = () => mem.get('tab', 'edit') === 'edit';
@@ -438,7 +445,7 @@ function editWorkText(el) {
 }
 function bind() {
   const st = D.createElement('style');
-  st.textContent = '.__hov{outline:1px dashed #b88555!important;outline-offset:2px;cursor:pointer!important}.__sel{outline:2px solid #8f5f3a!important;outline-offset:2px}[contenteditable=true]{cursor:text!important}';
+  st.textContent = '.__hov{outline:1px dashed #b88555!important;outline-offset:2px;cursor:pointer!important}.__sel{outline:2px solid #8f5f3a!important;outline-offset:2px}[contenteditable=true]{cursor:text!important;-webkit-user-select:text!important;user-select:text!important}[contenteditable=true]:empty{display:inline-block;min-width:1.2em;min-height:1.1em;vertical-align:bottom}';
   D.head.appendChild(st);
   const g = D.getElementById('svcGrid');
   if (g && !D.getElementById('svcAddAdm')) {
@@ -473,6 +480,18 @@ function bind() {
     if (e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #vLb')) return;
     const el = e.target.closest && e.target.closest('[data-eid]'); if (!el) return;
     e.preventDefault(); e.stopPropagation(); if (el !== sel) pick(el);
+  }, true);
+  D.addEventListener('keydown', e => {
+    const ed = e.target && e.target.closest && e.target.closest('[contenteditable=true]'); if (!ed) return;
+    const sl = W.getSelection(), all = D.createRange(); all.selectNodeContents(ed);
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); sl.removeAllRanges(); sl.addRange(all); return; }
+    if ((e.key === 'Backspace' || e.key === 'Delete') && sl.rangeCount && !sl.isCollapsed) {
+      const r = sl.getRangeAt(0);
+      if (r.compareBoundaryPoints(0, all) <= 0 && r.compareBoundaryPoints(2, all) >= 0) { /* tudo selecionado: apaga tudo de uma vez */
+        e.preventDefault(); ed.innerHTML = ''; ed.dispatchEvent(new W.Event('input', { bubbles: true }));
+        const c = D.createRange(); c.selectNodeContents(ed); c.collapse(true); sl.removeAllRanges(); sl.addRange(c);
+      }
+    }
   }, true);
   D.addEventListener('submit', e => e.preventDefault(), true);
   D.addEventListener('input', e => { const el = e.target.closest && e.target.closest('[data-eid]'); if (el && el === sel) rec(el, { h: cleanHTML(el) }); });
@@ -568,7 +587,7 @@ function renderInsp() {
       const pre = sel.dataset.eid.split('.')[0]; state.adds = state.adds.filter(x => x.id !== pre);
       Object.keys(state.edits).forEach(k => { if (k.startsWith(pre + '.')) delete state.edits[k]; });
       sel.remove(); sel = null; save(); renderInsp();
-    } else if (e.hide) { rec(sel, { hide: false }); sel.style.opacity = ''; renderInsp(); }
+    } else if (e.hide) { rec(sel, { hide: false }); sel.style.opacity = ''; pick(sel); }
     else {
       if (!await UI.confirm('O item sai do site. Para trazê-lo de volta, clique nele aqui no painel e use “Restaurar”.', { title: 'Excluir este item?', ok: 'Excluir', cancel: 'Manter', danger: true })) return;
       rec(sel, { hide: true }); sel.style.opacity = '.3'; renderInsp();
@@ -576,6 +595,32 @@ function renderInsp() {
   };
   const al = $p('#i-al'); al.value = (e.css || {})['text-align'] || '';
 }
+
+/* ---------- janelinha flutuante: arrastar e fechar ---------- */
+(function () {
+  const as = $('aside'), hd = $('#pghd'); let dx = 0, dy = 0, drag = false;
+  const floating = () => !matchMedia('(max-width:900px)').matches && !document.body.classList.contains('wide');
+  const put = (x, y) => {
+    const w = as.offsetWidth, L = Math.min(Math.max(8, x), innerWidth - Math.min(w, 120)), T = Math.min(Math.max(60, y), innerHeight - 60);
+    as.style.right = 'auto'; as.style.left = L + 'px'; as.style.top = T + 'px'; as.style.setProperty('--mh', Math.max(240, innerHeight - T - 14) + 'px');
+    return [L, T];
+  };
+  const reset = () => { ['left', 'top', 'right'].forEach(k => as.style[k] = ''); as.style.removeProperty('--mh'); mem.set('pos', ''); };
+  hd.addEventListener('pointerdown', e => {
+    if (!floating() || e.target.closest('button')) return;
+    const r = as.getBoundingClientRect(); dx = e.clientX - r.left; dy = e.clientY - r.top; drag = true; hd.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  hd.addEventListener('pointermove', e => { if (drag) put(e.clientX - dx, e.clientY - dy); });
+  const end = e => { if (!drag) return; drag = false; try { hd.releasePointerCapture(e.pointerId); } catch (x) {} mem.set('pos', JSON.stringify([parseInt(as.style.left), parseInt(as.style.top)])); };
+  hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+  hd.addEventListener('dblclick', e => { if (floating() && !e.target.closest('button')) reset(); });
+  $('#pg-x').onclick = () => {
+    if (mem.get('tab', 'edit') === 'edit') { if (sel) { sel.removeAttribute('contenteditable'); sel.classList.remove('__sel'); sel = null; renderInsp(); } }
+    else tab('edit');
+  };
+  try { const sp = JSON.parse(mem.get('pos', '') || 'null'); if (sp && floating()) put(sp[0], sp[1]); } catch (e) {}
+  window.addEventListener('resize', () => { if (as.style.left && floating()) put(parseInt(as.style.left), parseInt(as.style.top)); });
+})();
 
 /* ---------- abas ---------- */
 let lastMain = 'agenda';
