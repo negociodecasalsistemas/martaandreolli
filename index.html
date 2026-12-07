@@ -34,6 +34,26 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 .mq:hover .tile .plus{opacity:1;transform:none}
 @keyframes mqgo{to{transform:translateX(-50%)}}
 @media (max-width:620px){.mq-row{gap:10px;padding-right:10px}.mq-row .tile{width:230px;height:300px}.mq-t{animation-duration:40s}}
+/* portfólio: fila única de fotos que desliza sem parar para a esquerda; para com o mouse e abre a foto maior */
+.pf-strip{overflow:hidden;position:relative;width:100%;padding:8px 0 16px}
+.pf-track{display:flex;width:max-content;animation:pfgo 60s linear infinite}
+.pf-strip:hover .pf-track{animation-play-state:paused}
+.pf-row{display:flex;gap:18px;padding-right:18px}
+.pf-it{flex:none;position:relative;width:280px;height:360px;border-radius:22px;overflow:hidden;cursor:zoom-in;background:var(--lilac);padding:0;border:0}
+.pf-it .pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
+.pf-it:hover .pic{transform:scale(1.05)}
+.pf-it svg{position:absolute;inset:0;width:100%;height:100%}
+@keyframes pfgo{to{transform:translateX(-50%)}}
+@media (max-width:620px){.pf-row{gap:10px;padding-right:10px}.pf-it{width:200px;height:260px}.pf-track{animation-duration:45s}}
+/* visualizador da foto maior */
+.pfv-box{position:relative;display:flex;align-items:center;justify-content:center;max-width:min(92vw,1000px);max-height:90vh}
+.pfv-box img{max-width:100%;max-height:88vh;border-radius:18px;object-fit:contain;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);background:#fff}
+.pfv-x{position:absolute;top:-14px;right:-14px;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--purple-deep);display:grid;place-items:center;border:0;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);z-index:2}
+.pfv-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pfv-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:#fff;color:var(--purple-deep);display:grid;place-items:center;border:0;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);z-index:2}
+.pfv-nav.p{left:-14px}.pfv-nav.n{right:-14px}
+.pfv-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pfv-nav.p svg{transform:rotate(180deg)}
 </style><script src="painel/firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -746,11 +766,19 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
   <div class="wrap">
     <div class="sec-head">
       <div><span class="eyebrow">Portfólio</span><h2>Trabalhos que <em>falam</em> por nós</h2></div>
-      <div class="filters" id="filters" role="group" aria-label="Filtrar portfólio"></div>
     </div>
-    <div class="mq" id="mq"><div class="mq-t"><div class="mosaic mq-row" id="mosaic"></div><div class="mosaic mq-row" id="mosaicDup" aria-hidden="true"></div></div></div>
   </div>
+  <div class="pf-strip" id="mq"><div class="pf-track"><div class="pf-row" id="mosaic"></div><div class="pf-row" id="mosaicDup" aria-hidden="true"></div></div></div>
 </section>
+
+<div class="veil" id="vImg" role="dialog" aria-modal="true" aria-label="Foto do trabalho">
+  <div class="pfv-box">
+    <button type="button" class="pfv-x" data-close aria-label="Fechar"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
+    <button type="button" class="pfv-nav p" id="pfvPrev" aria-label="Anterior"><svg viewBox="0 0 20 20"><path d="M3 10h13M11 4l6 6-6 6"/></svg></button>
+    <img id="pfvImg" alt="">
+    <button type="button" class="pfv-nav n" id="pfvNext" aria-label="Próxima"><svg viewBox="0 0 20 20"><path d="M3 10h13M11 4l6 6-6 6"/></svg></button>
+  </div>
+</div>
 
 <section id="antes" data-noedit hidden>
   <div class="wrap">
@@ -1163,29 +1191,27 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     });
   }
   var PF = '';
-  /* portfólio: só mostra trabalhos já feitos (título, texto, categoria e imagens). Não tem ligação com os serviços nem com o agendamento. */
-  function optsFor(){ return []; }
+  /* portfólio: uma fila contínua só com fotos. Clique abre a foto maior. */
+  function pfPhoto(w){ var p = photosOf(w, PHOTOS[w.id])[0]; return p ? bigPhoto(p) : ''; }
   function renderWorks(){
-    var cats = []; WORKS.forEach(function(w){ var c = String(w.cat||'').trim(); if(c && cats.indexOf(c)<0) cats.push(c); });
-    if(PF && cats.indexOf(PF)<0) PF = '';
-    var f = $('#filters');
-    f.innerHTML = cats.length ? ['Todos'].concat(cats).map(function(c,k){ var id = k ? c : ''; return '<button class="pill" data-f="'+eh(id)+'" aria-pressed="'+(id===PF)+'">'+eh(c)+'</button>'; }).join('') : '';
-    f.hidden = !cats.length;
-    $('#mosaic').innerHTML = WORKS.map(function(w,i){
-      var inner = art(i+1,w.pal||0,motifOf(w.cat)) + slidesHTML(photosOf(w, PHOTOS[w.id]));
-      return '<div class="tile '+eh(w.cls||'')+'" role="button" tabindex="0" data-w="'+i+'" data-cat="'+eh(String(w.cat||'').trim())+'" aria-label="Abrir '+eh(w.t)+'">'+inner+'<span class="over" style="display:none"><small>'+eh(w.cat||'')+'</small><b>'+eh(w.t)+'</b></span><span class="plus"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></div>';
+    var strip = WORKS.map(function(w,i){
+      var p = photosOf(w, PHOTOS[w.id])[0];
+      var inner = p ? pic(eh(p)) : art(i+1,w.pal||0,motifOf(w.cat));
+      return '<div class="tile pf-it" role="button" tabindex="0" data-w="'+i+'" data-cat="'+eh(String(w.cat||'').trim())+'" aria-label="Ver '+eh(w.t)+'">'+inner+'<span class="over" style="display:none"><small>'+eh(w.cat||'')+'</small><b>'+eh(w.t)+'</b></span></div>';
     }).join('');
-    initSlides($('#mosaic'));
-    $('#mosaicDup').innerHTML = $('#mosaic').innerHTML;
-    initSlides($('#mosaicDup'));
-    applyFilter();
+    $('#mosaic').innerHTML = strip;
+    $('#mosaicDup').innerHTML = strip;
   }
-  function applyFilter(){
-    $('#mosaic').classList.toggle('flat', !!PF);
-    $$('#mq .tile').forEach(function(t){ t.classList.toggle('hide', !!PF && t.dataset.cat!==PF); });
-    $$('#filters .pill').forEach(function(p){ p.setAttribute('aria-pressed', p.dataset.f===PF); });
-  }
-  function setFilter(id, go){ PF = id||''; applyFilter(); if(go){ var sec = $('#portfolio'); if(sec) sec.scrollIntoView({behavior:'smooth'}); } }
+  var PFC = 0;
+  function pfList(){ var a = []; WORKS.forEach(function(w,i){ if(pfPhoto(w)) a.push(i); }); return a; }
+  function pfShow(i){ PFC = i; $('#pfvImg').src = pfPhoto(WORKS[i]); }
+  function pfOpen(i){ if(!pfPhoto(WORKS[i])) return; pfShow(i); open($('#vImg')); }
+  function pfStep(n){ var l = pfList(); if(!l.length) return; var k = l.indexOf(PFC); pfShow(l[(k+n+l.length)%l.length]); }
+  function setFilter(){ }
+  $('#mq').addEventListener('click',function(e){ var t = e.target.closest('.tile'); if(t) pfOpen(+t.dataset.w); });
+  $('#pfvPrev').addEventListener('click',function(){ pfStep(-1); });
+  $('#pfvNext').addEventListener('click',function(){ pfStep(1); });
+  document.addEventListener('keydown',function(e){ var on = $('.veil.on'); if(!on || on.id!=='vImg') return; if(e.key==='ArrowRight') pfStep(1); if(e.key==='ArrowLeft') pfStep(-1); });
   /* antes e depois: sempre duas imagens na mesma moldura; a linha separa o antes do depois */
   var BA = [];
   function renderBA(){
@@ -1220,7 +1246,6 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     $('#teamGrid').innerHTML = TEAM.map(function(p,i){return '<div class="pro"><div class="ph">'+art(40+i,p.pal||0,0)+pic(eh(p.photo!==undefined ? p.photo : TEAMPH[i]))+'</div><b>'+eh(p.n)+'</b><span>'+eh(p.r)+'</span></div>'}).join('');
   }
   renderServices(); renderWorks(); renderBA();
-  $('#filters').addEventListener('click',function(e){ var b = e.target.closest('.pill'); if(b) setFilter(b.dataset.f); });
 
   /* equipe e depoimentos */
   renderTeam();
@@ -1272,7 +1297,6 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     var v = []; WORKS.forEach(function(w,i){ if(!PF || String(w.cat||'').trim()===PF) v.push(i); });
     if(!v.length) return; var k = v.indexOf(cur); show(v[(k+n+v.length)%v.length]);
   }
-  $('#mq').addEventListener('click',function(e){ var t = e.target.closest('.tile'); if(!t) return; show(+t.dataset.w); open($('#vLb')); });
   document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('.card[role=button], .tile[role=button]')){ e.preventDefault(); e.target.click(); } });
   $('#lbPrev').onclick = function(){step(-1)}; $('#lbNext').onclick = function(){step(1)};
   /* agendamento: subpágina #agendar */
