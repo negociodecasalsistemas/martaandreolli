@@ -2159,7 +2159,7 @@ function onAct(e){
         var y = Object.assign({},x), ph = y.photo || '';
         if(Array.isArray(x.photos) && x.photos.length){
           y.photos = x.photos.map(function(p,j){
-            if(/^fb:/.test(p||'')){ jobs.push(getImg(p.slice(3)).then(function(d){ y.photos[j] = d || ''; })); return ''; }
+            if(/^fb:/.test(p||'')){ jobs.push(getImg(p.slice(3)).then(function(d){ y.photos[j] = d || ''; if(listTok[k]===tok) window.__lists.set(k,out); })); return ''; }
             return p;
           });
           y.photo = '';
