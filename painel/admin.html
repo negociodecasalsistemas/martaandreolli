@@ -478,7 +478,7 @@ function bind() {
     openCards(c.closest('#svcGrid') ? 'services' : c.closest('#mosaic, #mosaicDup') ? 'works' : c.closest('#baGrid') ? 'ba' : 'team', c.dataset.i != null ? +c.dataset.i : [...c.parentNode.children].indexOf(c));
   }, true);
   D.addEventListener('click', e => {
-    if (e.target.closest && e.target.closest('#svcGrid .card, #mosaic .tile, #mosaicDup .tile, #vLb')) return;
+    if (e.target.closest && e.target.closest('#admPf, #svcGrid .card, #mosaic .tile, #mosaicDup .tile, #vLb')) return;
     const el = e.target.closest && e.target.closest('[data-eid]'); if (!el) return;
     e.preventDefault(); e.stopPropagation(); hitEl = e.target; if (el !== sel) pick(el);
   }, true);
