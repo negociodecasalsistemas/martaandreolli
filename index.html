@@ -82,7 +82,7 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
   /* 0 a 100 de verdade: fontes (10%), logo (10%), conteúdo do Firebase (40%), cada foto da página (40%).
      A mensagem embaixo mostra exatamente o que ainda está carregando. Libera só com tudo pronto (30 s no máximo). */
   var bar = document.getElementById('fxBar'), pct = document.getElementById('fxPct'), msg = document.getElementById('fxMsg');
-  var t0 = Date.now(), gone = false, shown = 0;
+  var t0 = Date.now(), gone = false, shown = 0, seen = new Map();
   var lift = function(){ if(gone) return; gone = true; el.style.animation = 'fx-curtain .8s cubic-bezier(.76,0,.24,1) forwards'; setTimeout(function(){ el.remove(); }, 900); };
   var progress = function(){
     var imgs = Array.prototype.slice.call(document.querySelectorAll('img')).filter(function(im){ return !el.contains(im); });
@@ -90,7 +90,12 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
     var fonts = (document.fonts && document.fonts.status === 'loaded') ? 1 : 0;
     var logo = el.querySelector('img'), logoOk = !!(logo && logo.complete);
     var cms = window.__cmsReady ? 1 : 0;
-    var done = imgs.filter(function(im){ return im.complete; }).length;
+    /* uma imagem que demora mais de 4 s (ex.: servidor externo lento) não segura a barra para sempre */
+    var now = Date.now();
+    var done = imgs.filter(function(im){
+      if(!seen.has(im)) seen.set(im, now);
+      return im.complete || (now - seen.get(im) > 4000);
+    }).length;
     var imgP = imgs.length ? done / imgs.length : (cms ? 1 : 0);
     var p = Math.round(10 * fonts + 10 * (logoOk ? 1 : 0) + 40 * cms + 40 * imgP);
     var m = 'Carregando…';
