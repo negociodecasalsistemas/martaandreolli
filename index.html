@@ -98,11 +98,13 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
   };
   var poll = setInterval(function(){
     var r = progress();
-    shown = Math.min(100, Math.max(shown, r.p));
-    if(bar) bar.style.width = shown + '%';
-    if(pct) pct.textContent = shown + '%';
+    /* a barra sobe de verdade desde 0: anda até o progresso real, sem pular direto para ele */
+    if(shown < r.p){ shown = Math.min(r.p, shown + Math.max(0.6, (r.p - shown) * 0.1)); }
+    else if(shown > r.p && r.p > 0){ shown = Math.max(shown, r.p); }
+    if(bar) bar.style.width = shown.toFixed(2) + '%';
+    if(pct) pct.textContent = Math.round(shown) + '%';
     if(msg) msg.textContent = r.m;
-    if(shown >= 100 && Date.now() - t0 >= 900){ clearInterval(poll); lift(); }
+    if(shown >= 99.5 && r.p >= 100 && Date.now() - t0 >= 900){ clearInterval(poll); lift(); }
     if(Date.now() - t0 > 30000){ clearInterval(poll); lift(); }
   }, 60);
 })();
