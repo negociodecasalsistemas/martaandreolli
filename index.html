@@ -54,10 +54,9 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 .pfv-nav.p{left:-14px}.pfv-nav.n{right:-14px}
 .pfv-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pfv-nav.p svg{transform:rotate(180deg)}
-/* no painel: a faixa para e pode ser rolada com a barra, para clicar em cada foto */
-.adm .pf-track{animation:none}
-.adm .pf-strip{overflow-x:auto;overflow-y:hidden}
-.adm #mosaicDup{display:none}
+/* botão do painel: abre o popup de fotos do portfólio (só aparece dentro do painel) */
+.adm-pf{display:none;margin:18px auto 0;height:44px;padding:0 22px;border-radius:999px;border:1.5px solid var(--purple);background:#fff;color:var(--purple-deep);font:600 .9rem var(--sans,inherit);cursor:pointer}
+.adm .adm-pf{display:flex;align-items:center;gap:8px}
 </style><script src="painel/firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -773,6 +772,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     </div>
   </div>
   <div class="pf-strip" id="mq"><div class="pf-track"><div class="pf-row" id="mosaic"></div><div class="pf-row" id="mosaicDup" aria-hidden="true"></div></div></div>
+  <div style="text-align:center"><button type="button" class="adm-pf" id="admPf" data-noedit>Editar fotos do portfólio</button></div>
 </section>
 
 <div class="veil" id="vImg" role="dialog" aria-modal="true" aria-label="Foto do trabalho">
@@ -1213,6 +1213,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
   function pfStep(n){ var l = pfList(); if(!l.length) return; var k = l.indexOf(PFC); pfShow(l[(k+n+l.length)%l.length]); }
   function setFilter(){ }
   $('#mq').addEventListener('click',function(e){ if(/[?&]admin=1/.test(location.search)) return; var t = e.target.closest('.tile'); if(t) pfOpen(+t.dataset.w); });
+  if(/[?&]admin=1/.test(location.search)) $('#admPf').addEventListener('click',function(){ if(window.parent && window.parent.openCards) window.parent.openCards('works', 0); });
   $('#pfvPrev').addEventListener('click',function(){ pfStep(-1); });
   $('#pfvNext').addEventListener('click',function(){ pfStep(1); });
   document.addEventListener('keydown',function(e){ var on = $('.veil.on'); if(!on || on.id!=='vImg') return; if(e.key==='ArrowRight') pfStep(1); if(e.key==='ArrowLeft') pfStep(-1); });
