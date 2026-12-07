@@ -461,6 +461,7 @@ function bind() {
   D.addEventListener('click', e => {
     const tg = e.target; if (!tg || !tg.closest) return;
     if (tg.closest('#svcAddAdm')) { e.preventDefault(); e.stopImmediatePropagation(); addSvc(); return; }
+    if (tg.closest('.logo')) { e.preventDefault(); e.stopImmediatePropagation(); tab('cores'); const lf = $('#logo-file'); if (lf) lf.scrollIntoView({ block: 'center' }); return; }
     if (isEditTab()) {
       const card = tg.closest('#svcGrid .card'), lb = tg.closest('#vLb');
       if (card && !tg.closest('.sv-more')) {
