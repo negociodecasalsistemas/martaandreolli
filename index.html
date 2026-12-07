@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<script>try{ if(!/[?&]admin=1/.test(location.search)){ var h0 = location.hash; document.documentElement.classList.add(!h0 || h0==='#servicos' || h0==='#topo' || h0==='#agendar' ? 'lite' : 'full'); } }catch(e){}</script>
+<script>try{ if(/[?&]admin=1/.test(location.search)) document.documentElement.classList.add('adm'); }catch(e){}try{ if(!/[?&]admin=1/.test(location.search)){ var h0 = location.hash; document.documentElement.classList.add(!h0 || h0==='#servicos' || h0==='#topo' || h0==='#agendar' ? 'lite' : 'full'); } }catch(e){}</script>
 <script>
 /* link curto: /?b=CODIGO (confirmar, vem do WhatsApp) e /?v=CODIGO (verificar, vem do QR Code da comanda) */
 if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.search)){ location.replace('confirmar.html'+location.search); }
@@ -54,6 +54,10 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 .pfv-nav.p{left:-14px}.pfv-nav.n{right:-14px}
 .pfv-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pfv-nav.p svg{transform:rotate(180deg)}
+/* no painel: a faixa para e pode ser rolada com a barra, para clicar em cada foto */
+.adm .pf-track{animation:none}
+.adm .pf-strip{overflow-x:auto;overflow-y:hidden}
+.adm #mosaicDup{display:none}
 </style><script src="painel/firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1208,7 +1212,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
   function pfOpen(i){ if(!pfPhoto(WORKS[i])) return; pfShow(i); open($('#vImg')); }
   function pfStep(n){ var l = pfList(); if(!l.length) return; var k = l.indexOf(PFC); pfShow(l[(k+n+l.length)%l.length]); }
   function setFilter(){ }
-  $('#mq').addEventListener('click',function(e){ var t = e.target.closest('.tile'); if(t) pfOpen(+t.dataset.w); });
+  $('#mq').addEventListener('click',function(e){ if(/[?&]admin=1/.test(location.search)) return; var t = e.target.closest('.tile'); if(t) pfOpen(+t.dataset.w); });
   $('#pfvPrev').addEventListener('click',function(){ pfStep(-1); });
   $('#pfvNext').addEventListener('click',function(){ pfStep(1); });
   document.addEventListener('keydown',function(e){ var on = $('.veil.on'); if(!on || on.id!=='vImg') return; if(e.key==='ArrowRight') pfStep(1); if(e.key==='ArrowLeft') pfStep(-1); });
