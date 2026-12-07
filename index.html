@@ -77,26 +77,26 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 /* abertura: fica na tela até o conteúdo atualizado (textos e imagens) estar pronto. Não aparece na prévia do painel. */
 (function(){ var el = document.getElementById('fxIntro'); if(!el) return;
   if(/[?&]admin=1/.test(location.search) || location.hash === '#agendar' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ el.remove(); return; }
-  /* barra REAL: metade = conteúdo do Firebase (textos, fotos e listas) pronto; metade = imagens da página carregadas */
+  /* só libera quando TUDO estiver pronto: fontes, logo, conteúdo do Firebase e todas as imagens da página.
+     A barra vai de 0 a 100 conforme cada parte termina. Segurança: se algo travar, libera após 30 s. */
   var bar = document.getElementById('fxBar'), t0 = Date.now(), gone = false, shown = 0;
   var lift = function(){ if(gone) return; gone = true; el.style.animation = 'fx-curtain .8s cubic-bezier(.76,0,.24,1) forwards'; setTimeout(function(){ el.remove(); }, 900); };
-  /* etapas reais: fontes (15%), logo (15%), conteúdo do Firebase (40%), imagens da página (30%) */
   var progress = function(){
+    var imgs = Array.prototype.slice.call(document.querySelectorAll('img')).filter(function(im){ return !el.contains(im); });
+    imgs.forEach(function(im){ if(im.loading === 'lazy') im.loading = 'eager'; });
     var fonts = (document.fonts && document.fonts.status === 'loaded') ? 1 : 0;
-    var logo = el.querySelector('img');
-    var logoP = (logo && logo.complete) ? 1 : 0;
+    var logo = el.querySelector('img'), logoP = (logo && logo.complete) ? 1 : 0;
     var cms = window.__cmsReady ? 1 : 0;
-    var list = Array.prototype.slice.call(document.querySelectorAll('img')).filter(function(im){ return !el.contains(im) && im.loading !== 'lazy'; });
-    var done = list.filter(function(im){ return im.complete; }).length;
-    var imgP = list.length ? done / list.length : (cms ? 1 : 0);
-    return Math.round(15 * fonts + 15 * logoP + 40 * cms + 30 * imgP);
+    var done = imgs.filter(function(im){ return im.complete; }).length;
+    var imgP = imgs.length ? done / imgs.length : 1;
+    return Math.round(10 * fonts + 10 * logoP + 40 * cms + 40 * imgP);
   };
   var poll = setInterval(function(){
-    shown = Math.max(shown, progress());
-    if(bar) bar.style.width = Math.min(shown, 100) + '%';
+    shown = Math.min(100, Math.max(shown, progress()));
+    if(bar) bar.style.width = shown + '%';
     if(shown >= 100 && Date.now() - t0 >= 900){ clearInterval(poll); lift(); }
-  }, 80);
-  setTimeout(function(){ clearInterval(poll); lift(); }, 8000);
+    if(Date.now() - t0 > 30000){ clearInterval(poll); lift(); }
+  }, 60);
 })();
 </script>
 <title>Marta Andreolli</title>
