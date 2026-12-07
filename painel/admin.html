@@ -561,6 +561,7 @@ function renderInsp() {
   const hex = c => { const m = c.match(/[\d.]+/g); return (!m || (m.length > 3 && +m[3] === 0)) ? null : '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join(''); };
   const isClone = sel.dataset.eid[0] === 'a';
   p.innerHTML = `<div class="hint"><b>&lt;${sel.tagName.toLowerCase()}&gt;</b> ${isLeaf(sel) ? '· digite direto no site para mudar o texto' : '· bloco: clique no texto dentro dele para editar'}</div>`
+    + (sel.closest && sel.closest('#mq') ? `<div class="row" style="margin-bottom:10px"><button id="b-pfall">${I('eye')}Ver e editar todas as fotos</button></div>` : '')
     + (a ? `<label>Link</label><input id="i-href" value="${esc(a.getAttribute('href') || '')}">` : '')
     + imgs.map((im, i) => `<div class="card"><div class="row"><img src="${esc(im.currentSrc || im.src)}" style="max-width:64px;max-height:46px;object-fit:cover;flex:0 0 auto"><div><label>Imagem (link)</label><input data-img="${i}" value="${esc(/^data:/.test(im.getAttribute('src') || '') ? '' : (im.getAttribute('src') || ''))}" placeholder="imagem enviada do computador"></div></div><label>…ou enviar do computador</label><input type="file" accept="image/*" data-up="${i}"><div class="hint">O tamanho é ajustado automaticamente e a imagem fica salva no Firebase, junto com os textos.</div></div>`).join('')
     + `<div class="row"><div><label>Cor do texto</label><input type="color" id="i-c" value="${hex(cs.color) || '#000000'}"></div><div><label>Cor de fundo</label><input type="color" id="i-bg" value="${hex(cs.backgroundColor) || '#ffffff'}"></div><div><label>Tamanho (px)</label><input type="number" id="i-fs" value="${parseInt(cs.fontSize)}"></div></div>`
@@ -575,6 +576,7 @@ function renderInsp() {
   $p('#i-bg').oninput = ev => setCss('background-color', ev.target.value);
   $p('#i-fs').onchange = ev => setCss('font-size', ev.target.value ? ev.target.value + 'px' : '');
   $p('#i-al').onchange = ev => setCss('text-align', ev.target.value);
+  const bpf = $p('#b-pfall'); if (bpf) bpf.onclick = () => { const tw = sel.closest('.tile'); openCards('works', tw ? +tw.dataset.w : 0); };
   $p('#b-rev').onclick = () => { delete state.edits[sel.dataset.eid]; save(); sel = null; renderInsp(); setTimeout(() => ifr.contentWindow.location.reload(), 900); };
   $p('#b-dup').onclick = () => {
     const c = sel.cloneNode(true), stamp = 'a' + Date.now().toString(36); let k = 0;
