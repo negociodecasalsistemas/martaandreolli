@@ -728,10 +728,7 @@ function itemHTML(k, it, i, n) {
       + `<label>Ícone</label><div class="icp">${SVC_IC.map(n => `<button type="button" class="${it.ic === n ? 'on' : ''}" data-ic="${n}" title="${n}">${icoSvg(n)}</button>`).join('')}</div>`;
   } else if (k === 'works') {
     title = it.t;
-    body = fld('Título', 't', it.t) + fld('Categoria (opcional: cria o filtro do portfólio)', 'cat', it.cat || '', 'ex.: Unhas, Cabelo, Maquiagem') + `<label>Descrição</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>`
-      + `<div class="row"><div>${fld('Profissional', 'who', it.who)}</div><div>${fld('Duração do trabalho (opcional)', 'time', it.time, '1h30')}</div></div>`
-      + `<div class="row"><div><label>Tamanho no mosaico</label><select data-k="cls">${[['', 'Normal'], ['tall', 'Alto'], ['wide', 'Largo']].map(o => `<option value="${o[0]}" ${(it.cls || '') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>`
-      + photosBox(it);
+    body = fld('Título', 't', it.t) + `<label>Descrição</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>` + photosBox(it);
   } else if (k === 'ba') {
     title = it.t;
     body = fld('Título (opcional)', 't', it.t || '', 'ex.: Manicure em gel') + fld('Texto (opcional)', 'd', it.d || '', 'ex.: Resultado após 1 sessão')
@@ -756,7 +753,7 @@ function renderCards(focus) {
   });
   p.innerHTML = `<div class="seg seg3 seg4" style="--k:${KO.indexOf(ck)}"><i></i>${KO.map(k => `<button type="button" data-k2="${k}" class="${k === ck ? 'on' : ''}">${KN[k][0]}</button>`).join('')}</div>`
     + `<p class="hint">Tudo que você muda aqui aparece no site na hora. Você também pode clicar num card dentro do site, à esquerda, para vir direto até ele.</p>`
-    + (ck === 'works' ? `<p class="hint">O portfólio é separado dos serviços: mostra só trabalhos já realizados (imagens, título e texto), sem valores e sem botão de agendar.</p>` : '')
+    + (ck === 'works' ? `<p class="hint">O portfólio mostra só as fotos. Cada uma pode ter título e descrição.</p>` : '')
     + (ck === 'services' ? grpBox() : '')
     + items
     + `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`;
