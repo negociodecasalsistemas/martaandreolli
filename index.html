@@ -2182,10 +2182,16 @@ function onAct(e){
     if(window.__bookRefresh) window.__bookRefresh();
   }
   /* logo: troca a letra M pela imagem (PNG sem fundo) em todos os lugares com .logo */
+  function favLink(){
+    var f = document.querySelector('link[rel="icon"]');
+    if(!f){ f = document.createElement('link'); f.rel = 'icon'; document.head.appendChild(f); }
+    if(f.dataset.orig === undefined) f.dataset.orig = f.getAttribute('href') || '';
+    return f;
+  }
   function applyLogo(v){
-    var els = document.querySelectorAll('.logo i');
-    function show(src){ els.forEach(function(i){ i.classList.add('lg'); i.innerHTML = '<img alt="" src="'+src+'">'; }); }
-    if(!v){ els.forEach(function(i){ i.classList.remove('lg'); i.innerHTML = 'M'; }); return; }
+    var els = document.querySelectorAll('.logo i'), fav = favLink();
+    function show(src){ els.forEach(function(i){ i.classList.add('lg'); i.innerHTML = '<img alt="" src="'+src+'">'; }); fav.setAttribute('href', src); }
+    if(!v){ els.forEach(function(i){ i.classList.remove('lg'); i.innerHTML = 'M'; }); if(fav.dataset.orig) fav.setAttribute('href', fav.dataset.orig); else fav.removeAttribute('href'); return; }
     if(/^fb:/.test(v)) getImg(v.slice(3)).then(function(d){ if(d) show(d); }); else show(v);
   }
   function done(){ if(ready) return; ready = true; var waitAll = imgWait.splice(0); Promise.all(waitAll).catch(function(){}).then(function(){ window.__cms = {builtin:builtin, renderQuotes:renderQuotes, san:san, getImg:getImg, applyLists:applyLists, applyLogo:applyLogo, renderSocials:renderSocials, SOC:SOC}; window.__cmsReady = true; }); }
