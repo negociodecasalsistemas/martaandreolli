@@ -23,6 +23,17 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 .hmenu a,.hmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;border-radius:10px;font:500 .9rem var(--body);color:var(--ink);cursor:pointer}
 .hmenu a:hover,.hmenu button:hover{background:var(--mist)}
 @media (max-width:620px){#hLogin{padding:11px 14px}.hav{width:42px;height:42px}.hact{gap:8px}}
+/* portfólio: faixa de imagens que desliza sem parar para a esquerda (cópia logo depois, sem emenda). Ao passar o mouse, para. */
+.mq{position:relative;overflow:hidden;width:100%;padding:6px 0 10px}
+.mq-t{display:flex;width:max-content;animation:mqgo 48s linear infinite}
+.mq:hover .mq-t,.mq:focus-within .mq-t{animation-play-state:paused}
+.mq-row{display:flex;gap:16px;padding-right:16px;grid-template-columns:none;grid-auto-rows:auto}
+.mq-row .tile{flex:none;width:300px;height:400px;cursor:zoom-in}
+.mq-row .tile.wide,.mq-row .tile.tall{grid-column:auto;grid-row:auto}
+.mq-row .tile .plus{opacity:0}
+.mq:hover .tile .plus{opacity:1;transform:none}
+@keyframes mqgo{to{transform:translateX(-50%)}}
+@media (max-width:620px){.mq-row{gap:10px;padding-right:10px}.mq-row .tile{width:230px;height:300px}.mq-t{animation-duration:40s}}
 </style><script src="painel/firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -737,7 +748,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
       <div><span class="eyebrow">Portfólio</span><h2>Trabalhos que <em>falam</em> por nós</h2></div>
       <div class="filters" id="filters" role="group" aria-label="Filtrar portfólio"></div>
     </div>
-    <div class="mosaic" id="mosaic"></div>
+    <div class="mq" id="mq"><div class="mq-t"><div class="mosaic mq-row" id="mosaic"></div><div class="mosaic mq-row" id="mosaicDup" aria-hidden="true"></div></div></div>
   </div>
 </section>
 
@@ -1162,14 +1173,16 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     f.hidden = !cats.length;
     $('#mosaic').innerHTML = WORKS.map(function(w,i){
       var inner = art(i+1,w.pal||0,motifOf(w.cat)) + slidesHTML(photosOf(w, PHOTOS[w.id]));
-      return '<div class="tile '+eh(w.cls||'')+'" role="button" tabindex="0" data-w="'+i+'" data-cat="'+eh(String(w.cat||'').trim())+'" aria-label="Abrir '+eh(w.t)+'">'+inner+'<span class="plus"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></div>';
+      return '<div class="tile '+eh(w.cls||'')+'" role="button" tabindex="0" data-w="'+i+'" data-cat="'+eh(String(w.cat||'').trim())+'" aria-label="Abrir '+eh(w.t)+'">'+inner+'<span class="over" style="display:none"><small>'+eh(w.cat||'')+'</small><b>'+eh(w.t)+'</b></span><span class="plus"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></div>';
     }).join('');
     initSlides($('#mosaic'));
+    $('#mosaicDup').innerHTML = $('#mosaic').innerHTML;
+    initSlides($('#mosaicDup'));
     applyFilter();
   }
   function applyFilter(){
     $('#mosaic').classList.toggle('flat', !!PF);
-    $$('#mosaic .tile').forEach(function(t){ t.classList.toggle('hide', !!PF && t.dataset.cat!==PF); });
+    $$('#mq .tile').forEach(function(t){ t.classList.toggle('hide', !!PF && t.dataset.cat!==PF); });
     $$('#filters .pill').forEach(function(p){ p.setAttribute('aria-pressed', p.dataset.f===PF); });
   }
   function setFilter(id, go){ PF = id||''; applyFilter(); if(go){ var sec = $('#portfolio'); if(sec) sec.scrollIntoView({behavior:'smooth'}); } }
@@ -1259,7 +1272,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     var v = []; WORKS.forEach(function(w,i){ if(!PF || String(w.cat||'').trim()===PF) v.push(i); });
     if(!v.length) return; var k = v.indexOf(cur); show(v[(k+n+v.length)%v.length]);
   }
-  $('#mosaic').addEventListener('click',function(e){ var t = e.target.closest('.tile'); if(!t) return; show(+t.dataset.w); open($('#vLb')); });
+  $('#mq').addEventListener('click',function(e){ var t = e.target.closest('.tile'); if(!t) return; show(+t.dataset.w); open($('#vLb')); });
   document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('.card[role=button], .tile[role=button]')){ e.preventDefault(); e.target.click(); } });
   $('#lbPrev').onclick = function(){step(-1)}; $('#lbNext').onclick = function(){step(1)};
   /* agendamento: subpágina #agendar */
