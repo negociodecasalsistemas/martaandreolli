@@ -327,6 +327,7 @@ $('#msheet').onclick = e => {
 };
 const mem = { get: (k, d) => { try { const v = localStorage.getItem('pn_' + k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('pn_' + k, v); } catch (e) {} } };
 const auth = firebase.auth(), db = firebase.firestore();
+var imgCache = new Map();
 let me = '', isOwner = false, ifr = $('#ifr'), W, D, sel = null, hitEl = null, saveT, state = { edits: {}, adds: [], vars: {}, quotes: null, instagram: '' };
 
 const show = id => $$('.scr').forEach(s => s.classList.toggle('on', s.id === id));
@@ -537,14 +538,17 @@ async function fitImage(file, o) {
   if (url.length > 900000) throw new Error('a imagem continua grande demais mesmo reduzida');
   return { url, w, h };
 }
+async function fitQuiet(f, max) {
+  for (const m of [max, 900, 700, 500, 360]) { try { return await fitImage(f, { max: m }); } catch (e) { if (m === 360) throw e; } }
+}
 async function upImage(im, f) {
   try {
     stat('Otimizando imagem…');
     const box = im.getBoundingClientRect(), want = Math.min(1600, Math.max(700, Math.round(Math.max(box.width, box.height) * 2) || 1200));
-    const out = await fitImage(f, { max: want });
+    const out = await fitQuiet(f, want);
     stat('Salvando imagem…');
     const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() }); imgCache.set(id, out.url);
     const prev = (state.edits[im.dataset.eid] || {}).src; if (prev && prev.startsWith('fb:')) db.doc('imgs/' + prev.slice(3)).delete().catch(() => {});
     im.removeAttribute('srcset'); im.setAttribute('src', out.url); rec(im, { src: 'fb:' + id });
     stat('Imagem salva ✓ (' + out.w + '×' + out.h + ', ' + Math.round(out.url.length * 0.75 / 1024) + ' KB)'); renderInsp();
@@ -682,7 +686,15 @@ function seedList(k) {
 }
 const svcList = () => Array.isArray(state.services) ? state.services : ((W && W.__lists && W.__lists.builtin.services) || []);
 const GUESS = { Cabelo: 'corte', 'Coloração': 'cor', Unhas: 'unhas', Maquiagem: 'make', 'Estética': 'este' };
-const applyKind = k => { if (W && W.__cms) W.__cms.applyLists({ [k]: state[k] }); };
+/* mostra já com a imagem real (sem esperar o site buscar de novo) */
+const resolvedPh = v => (typeof v === 'string' && /^fb:/.test(v) && imgCache.has(v.slice(3))) ? imgCache.get(v.slice(3)) : v;
+const resolvedList = k => (Array.isArray(state[k]) ? state[k] : []).map(it => { const c = { ...it }; if (Array.isArray(c.photos)) c.photos = c.photos.map(resolvedPh); if (c.photo) c.photo = resolvedPh(c.photo); if (c.before) c.before = resolvedPh(c.before); if (c.after) c.after = resolvedPh(c.after); return c; });
+const applyKind = k => { if (W && W.__cms) W.__cms.applyLists({ [k]: resolvedList(k) }); };
+async function fbData(id) {
+  if (imgCache.has(id)) return imgCache.get(id);
+  const d = await db.doc('imgs/' + id).get(); const v = d.exists ? (d.data().d || '') : '';
+  if (v) imgCache.set(id, v); return v;
+}
 const changed = k => { save(); applyKind(k); };
 /* seções dos serviços */
 const gkey = it => (state.svcGroups || []).some(g => g.id === it.g) ? it.g : '';
@@ -759,7 +771,7 @@ function renderCards(focus) {
     + (ck === 'services' ? grpBox() : '')
     + items
     + `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`;
-  const thumb = (im, id, n = 0) => { if (W && W.__cms) return W.__cms.getImg(id).then(d => { if (d) im.src = d; }); if (n < 40) setTimeout(() => thumb(im, id, n + 1), 250); };
+  const thumb = (im, id) => fbData(id).then(d => { if (d) im.src = d; }).catch(() => {});
   $$('[data-th]', p).forEach(im => { const v = im.dataset.th; if (!v) return; if (/^fb:/.test(v)) thumb(im, v.slice(3)); else im.src = v; });
   if (focus != null) { const el = $('.it[data-i="' + focus + '"]', p); if (el) { if (isPh()) p.scrollTo({ top: p.scrollTop + el.getBoundingClientRect().top - p.getBoundingClientRect().top - 90, behavior: 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
 }
@@ -826,9 +838,9 @@ $('#p-cards').addEventListener('change', async e => {
     const i0 = +c0.dataset.i, it0 = state[ck][i0];
     try {
       stat('Otimizando imagem…');
-      const out = await fitImage(f0, { max: 1400 });
+      const out = await fitQuiet(f0, 1400);
       const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+      await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() }); imgCache.set(id, out.url);
       dropImg(it0[key]); it0[key] = 'fb:' + id; changed(ck); stat('Imagem salva ✓'); renderCards(i0);
     } catch (er) { stat('Erro na imagem: ' + er.message, 1); UI.alert(er.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
     return;
@@ -839,9 +851,9 @@ $('#p-cards').addEventListener('change', async e => {
     try {
       for (let n = 0; n < fl.length; n++) {
         stat('Otimizando imagem ' + (n + 1) + ' de ' + fl.length + '…');
-        const out = await fitImage(fl[n], { max: 1200 });
+        const out = await fitQuiet(fl[n], 1200);
         const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+        await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() }); imgCache.set(id, out.url);
         P.push('fb:' + id);
       }
       syncPh(it0); changed(ck); stat('Imagens salvas ✓'); renderCards(i0);
@@ -852,9 +864,9 @@ $('#p-cards').addEventListener('change', async e => {
   const card = e.target.closest('.it'), i = +card.dataset.i, it = state[ck][i];
   try {
     stat('Otimizando imagem…');
-    const out = await fitImage(e.target.files[0], { max: ck === 'team' ? 800 : 1200 });
+    const out = await fitQuiet(e.target.files[0], ck === 'team' ? 800 : 1200);
     const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() });
+    await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() }); imgCache.set(id, out.url);
     if (/^fb:/.test(it.photo || '')) db.doc('imgs/' + it.photo.slice(3)).delete().catch(() => {});
     it.photo = 'fb:' + id; changed(ck); stat('Imagem salva ✓'); renderCards(i);
   } catch (er) { stat('Erro na imagem: ' + er.message, 1); UI.alert(er.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); }
