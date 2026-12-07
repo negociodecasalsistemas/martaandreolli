@@ -80,6 +80,7 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 })();
 </script>
 <title>Marta Andreolli</title>
+<link rel="icon" href="logo.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -711,7 +712,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
 
 <header class="head" id="head">
   <div class="wrap">
-    <a class="logo" href="#topo" aria-label="Marta Andreolli, início"><i>M</i>Marta Andreolli</a>
+    <a class="logo" href="#topo" aria-label="Marta Andreolli, início"><i class="lg"><img src="logo.png" alt="" onerror="this.parentNode.classList.remove('lg');this.parentNode.textContent='M'"></i>Marta Andreolli</a>
     <nav class="nav" aria-label="Principal">
       <a href="#servicos">Serviços</a><a href="#portfolio">Portfólio</a><a href="#antes" data-noedit>Antes e depois</a><a href="#sobre">Sobre</a><a href="#equipe">Equipe</a><a href="#depoimentos">Clientes</a><a href="#local">Local</a>
     </nav>
@@ -878,7 +879,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
 <footer>
   <div class="wrap">
     <div class="foot">
-      <div><a class="logo" href="#topo"><i>M</i>Marta Andreolli</a><p style="margin-top:16px;max-width:30ch">Studio de beleza com atendimento sob medida.</p><div class="soc" id="socials" data-noedit hidden></div></div>
+      <div><a class="logo" href="#topo"><i class="lg"><img src="logo.png" alt="" onerror="this.parentNode.classList.remove('lg');this.parentNode.textContent='M'"></i>Marta Andreolli</a><p style="margin-top:16px;max-width:30ch">Studio de beleza com atendimento sob medida.</p><div class="soc" id="socials" data-noedit hidden></div></div>
       <div><h4>Studio</h4><ul><li><a href="#servicos">Serviços</a></li><li><a href="#portfolio">Portfólio</a></li><li data-noedit><a href="#antes">Antes e depois</a></li><li><a href="#equipe">Equipe</a></li><li><a href="#local">Onde estamos</a></li><li><a class="igl" href="#" target="_blank" rel="noopener" style="display:none">Instagram</a></li></ul></div>
       <div><h4>Endereço</h4><p id="gAddrF">R. Gonçalves Crespo, nº 388<br>Vila Adélia, Sorocaba – SP<br>CEP 18080-140</p></div>
       <div><h4>Horários</h4><p id="gHrsF">Ter a sáb: 8h às 18h30<br>Dom e seg: fechado<br>(15) 99605-4322</p></div>
@@ -2189,7 +2190,7 @@ function onAct(e){
   function applyLogo(v){
     var els = document.querySelectorAll('.logo i'), fav = favLink();
     function show(src){ els.forEach(function(i){ i.classList.add('lg'); i.innerHTML = '<img alt="" src="'+src+'">'; }); fav.setAttribute('href', src); }
-    if(!v){ els.forEach(function(i){ i.classList.remove('lg'); i.innerHTML = 'M'; }); if(fav.dataset.orig) fav.setAttribute('href', fav.dataset.orig); else fav.removeAttribute('href'); return; }
+    if(!v){ els.forEach(function(i){ i.classList.add('lg'); i.innerHTML = ''; var im = new Image(); im.alt = ''; im.src = 'logo.png'; im.onerror = function(){ i.classList.remove('lg'); i.textContent = 'M'; }; i.appendChild(im); }); fav.setAttribute('href', 'logo.png'); return; }
     if(/^fb:/.test(v)) getImg(v.slice(3)).then(function(d){ if(d) show(d); }); else show(v);
   }
   function done(){ if(ready) return; ready = true; var waitAll = imgWait.splice(0); Promise.all(waitAll).catch(function(){}).then(function(){ window.__cms = {builtin:builtin, renderQuotes:renderQuotes, san:san, getImg:getImg, applyLists:applyLists, applyLogo:applyLogo, renderSocials:renderSocials, SOC:SOC}; window.__cmsReady = true; }); }
