@@ -694,11 +694,12 @@ const syncPh = it => { it.photo = (it.photos && it.photos[0]) || ''; };
 const dropImg = p => { if (/^fb:/.test(p || '')) db.doc('imgs/' + p.slice(3)).delete().catch(() => {}); };
 function photosBox(it) {
   const L = phs(it);
-  return `<label>Imagens (${L.length})</label><p class="hint" style="margin:0 0 6px">Com mais de uma imagem, o site mostra em slides, passando para a esquerda a cada 4 segundos.</p>`
-    + `<div class="row wrap" style="gap:10px;align-items:center">${L.map((p, j) => `<div style="position:relative;flex:0 0 64px"><img class="th" data-th="${esc(p)}" alt="">`
-      + `<button type="button" class="sq dng" data-pdel="${j}" title="Remover" style="position:absolute;top:-7px;right:-7px;padding:1px 6px;line-height:1.3;border-radius:999px">×</button>`
-      + (j ? `<button type="button" class="sq" data-pmv="${j}" title="Mover para a esquerda" style="position:absolute;bottom:-7px;left:-7px;padding:1px 6px;line-height:1.3;border-radius:999px">‹</button>` : '') + `</div>`).join('')}</div>`
-    + `<input type="file" accept="image/*" multiple data-pup style="margin-top:8px"><div class="row" style="margin-top:6px"><input data-purl placeholder="ou cole o link de uma imagem"><button type="button" data-padd style="flex:0 0 auto">Adicionar</button></div>`;
+  return `<label>Fotos (${L.length})</label>`
+    + `<div class="row wrap" style="gap:12px;align-items:flex-start;margin-top:6px">${L.map((p, j) => `<div style="position:relative;flex:0 0 74px"><img class="th" data-th="${esc(p)}" alt="" style="width:74px;height:74px;object-fit:cover;border-radius:12px">`
+      + `<button type="button" data-pdel="${j}" title="Remover esta foto" aria-label="Remover esta foto" style="position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:15px;line-height:24px;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)">×</button>`
+      + `</div>`).join('')}</div>`
+    + `<button type="button" class="addb" data-pick style="margin-top:12px">${I('plus')}Adicionar fotos</button>`
+    + `<input type="file" accept="image/*" multiple data-pup hidden>`;
 }
 const grpBox = () => { const G = state.svcGroups;
   return `<div class="card" id="grpbox"><label style="margin-top:0">Seções dos serviços</label><p class="hint" style="margin:0 0 6px">Crie os títulos (ex.: Manicure e Pedicure) e, em cada serviço abaixo, escolha a seção dele. No site, cada seção aparece com o título e os cards logo abaixo.</p>`
@@ -758,7 +759,8 @@ function renderCards(focus) {
     + (ck === 'services' ? grpBox() : '')
     + items
     + `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`;
-  $$('[data-th]', p).forEach(im => { const v = im.dataset.th; if (!v) return; if (/^fb:/.test(v)) W.__cms.getImg(v.slice(3)).then(d => { if (d) im.src = d; }); else im.src = v; });
+  const thumb = (im, id, n = 0) => { if (W && W.__cms) return W.__cms.getImg(id).then(d => { if (d) im.src = d; }); if (n < 40) setTimeout(() => thumb(im, id, n + 1), 250); };
+  $$('[data-th]', p).forEach(im => { const v = im.dataset.th; if (!v) return; if (/^fb:/.test(v)) thumb(im, v.slice(3)); else im.src = v; });
   if (focus != null) { const el = $('.it[data-i="' + focus + '"]', p); if (el) { if (isPh()) p.scrollTo({ top: p.scrollTop + el.getBoundingClientRect().top - p.getBoundingClientRect().top - 90, behavior: 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
 }
 function openCards(k, i) { ck = k; mem.set('ck', k); tab('cards'); renderCards(i); }
@@ -786,6 +788,7 @@ $('#p-cards').addEventListener('click', async e => {
     changed(ck); return renderCards(n);
   }
   const card = e.target.closest('.it'); if (!card) return; const i = +card.dataset.i, it = L[i];
+  if (e.target.closest('[data-pick]')) { const fi = $('[data-pup]', card); if (fi) fi.click(); return; }
   const mv = e.target.closest('[data-mv]'), del = e.target.closest('[data-del]'), ic = e.target.closest('[data-ic]');
   const pd = e.target.closest('[data-pdel]'), pm = e.target.closest('[data-pmv]'), pa = e.target.closest('[data-padd]');
   if (pd || pm || pa) {
