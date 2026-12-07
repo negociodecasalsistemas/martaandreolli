@@ -1207,6 +1207,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     }).join('');
     $('#mosaic').innerHTML = strip;
     $('#mosaicDup').innerHTML = strip;
+    var tr = $('.pf-track'); if(tr) tr.style.animationDuration = Math.max(20, PFI.length*3.2)+'s';
   }
   var PFC = 0;
   function pfShow(k){ PFC = k; $('#pfvImg').src = PFI[k]; }
