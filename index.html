@@ -57,10 +57,10 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 /* botão do painel: abre o popup de fotos do portfólio (só aparece dentro do painel) */
 .adm-pf{display:none;margin:18px auto 0;height:44px;padding:0 22px;border-radius:999px;border:1.5px solid var(--purple);background:#fff;color:var(--purple-deep);font:600 .9rem var(--sans,inherit);cursor:pointer}
 .adm .adm-pf{display:flex;align-items:center;gap:8px}
-.fx-intro .fx-logo{width:auto;height:auto;background:none;border-radius:0;display:block;animation:fx-mono .9s var(--ease) both}
-.fx-intro .fx-logo img{height:96px;width:auto;display:block;object-fit:contain}
-.fx-bar{width:220px;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:6px}
-.fx-bar b{display:block;height:100%;width:0%;background:var(--grad);transition:width .2s linear}
+.fx-intro .fx-logo{width:200px;height:200px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 22px 44px -14px rgba(0,0,0,.7),0 0 0 8px rgba(255,255,255,.07);animation:fx-mono .9s var(--ease) both}
+.fx-intro .fx-logo img{width:150px;height:auto;max-height:150px;object-fit:contain;display:block}
+.fx-ld{width:260px;height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}
+.fx-ld b{display:block;height:100%;width:0%;background:var(--grad);transition:width .2s linear}
 </style><script src="painel/firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -72,7 +72,7 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 <script src="painel/agenda.js"></script>
 <link rel="stylesheet" href="painel/animacoes.css">
 </head><body>
-<div class="fx-intro" id="fxIntro" aria-hidden="true" data-noedit style="animation:none"><i class="fx-logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='M'"></i><span>Marta Andreolli</span><div class="fx-bar"><b id="fxBar"></b></div></div>
+<div class="fx-intro" id="fxIntro" aria-hidden="true" data-noedit style="animation:none"><i class="fx-logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='M'"></i><span>Marta Andreolli</span><div class="fx-ld"><b id="fxBar"></b></div></div>
 <script>
 /* abertura: fica na tela até o conteúdo atualizado (textos e imagens) estar pronto. Não aparece na prévia do painel. */
 (function(){ var el = document.getElementById('fxIntro'); if(!el) return;
@@ -137,7 +137,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .head .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
 .logo{font-family:var(--display);font-size:1.55rem;font-weight:500;letter-spacing:.01em;display:flex;align-items:center;gap:10px}
 .logo i{width:30px;height:30px;border-radius:50% 50% 50% 8px;background:var(--grad);display:grid;place-items:center;color:#fff;font-style:normal;font-size:.95rem;transition:transform .5s var(--ease)}
-.logo:hover i{transform:rotate(-14deg) scale(1.08)}
+
 .logo i.lg{background:none;width:auto;height:auto;border-radius:0;display:block}
 .logo i.lg img{height:46px;width:auto;display:block;object-fit:contain}
 .nav{display:flex;gap:30px}
@@ -1221,7 +1221,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
       photosOf(w, PHOTOS[w.id]).forEach(function(p){ if(p){ PFI.push(p); PFW.push(wi); } });
     });
     var strip = PFI.map(function(src,k){
-      return '<div class="tile pf-it" role="button" tabindex="0" data-w="'+k+'" data-i="'+PFW[k]+'" aria-label="Ver foto"><img class="pic" alt="" loading="lazy" src="'+eh(src)+'"></div>';
+      return '<div class="tile pf-it" role="button" tabindex="0" data-w="'+k+'" data-i="'+PFW[k]+'" aria-label="Ver foto"><img class="pic" alt="" src="'+eh(src)+'"></div>';
     }).join('');
     $('#mosaic').innerHTML = strip;
     $('#mosaicDup').innerHTML = strip;
@@ -2197,6 +2197,17 @@ function onAct(e){
     if(window.__bookRefresh) window.__bookRefresh();
   }
   /* logo: troca a letra M pela imagem (PNG sem fundo) em todos os lugares com .logo */
+  function setFav(src){
+    var fav = favLink(), im = new Image();
+    im.onload = function(){
+      var c = document.createElement('canvas'); c.width = c.height = 64;
+      var g = c.getContext('2d'), r = Math.min(64 / im.width, 64 / im.height), w = im.width * r, h = im.height * r;
+      g.drawImage(im, (64 - w) / 2, (64 - h) / 2, w, h);
+      try { fav.setAttribute('href', c.toDataURL('image/png')); } catch(e) { fav.setAttribute('href', src); }
+    };
+    im.onerror = function(){};
+    im.src = src;
+  }
   function favLink(){
     var f = document.querySelector('link[rel="icon"]');
     if(!f){ f = document.createElement('link'); f.rel = 'icon'; document.head.appendChild(f); }
@@ -2205,10 +2216,11 @@ function onAct(e){
   }
   function applyLogo(v){
     var els = document.querySelectorAll('.logo i'), fav = favLink();
-    function show(src){ els.forEach(function(i){ i.classList.add('lg'); i.innerHTML = '<img alt="" src="'+src+'">'; }); fav.setAttribute('href', src); }
-    if(!v){ els.forEach(function(i){ i.classList.add('lg'); i.innerHTML = ''; var im = new Image(); im.alt = ''; im.src = 'logo.png'; im.onerror = function(){ i.classList.remove('lg'); i.textContent = 'M'; }; i.appendChild(im); }); fav.setAttribute('href', 'logo.png'); return; }
+    function show(src){ els.forEach(function(i){ i.classList.add('lg'); i.innerHTML = '<img alt="" src="'+src+'">'; }); setFav(src); }
+    if(!v){ els.forEach(function(i){ i.classList.add('lg'); i.innerHTML = ''; var im = new Image(); im.alt = ''; im.src = 'logo.png'; im.onerror = function(){ i.classList.remove('lg'); i.textContent = 'M'; }; i.appendChild(im); }); setFav('logo.png'); return; }
     if(/^fb:/.test(v)) getImg(v.slice(3)).then(function(d){ if(d) show(d); }); else show(v);
   }
+  setFav('logo.png');
   function done(){ if(ready) return; ready = true; var waitAll = imgWait.splice(0); Promise.all(waitAll).catch(function(){}).then(function(){ window.__cms = {builtin:builtin, renderQuotes:renderQuotes, san:san, getImg:getImg, applyLists:applyLists, applyLogo:applyLogo, renderSocials:renderSocials, SOC:SOC}; window.__cmsReady = true; }); }
 
   /* 4) Firebase: leitura em tempo real (visitantes) / leitura única (painel) */
