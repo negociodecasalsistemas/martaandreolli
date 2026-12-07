@@ -60,7 +60,9 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 .fx-intro .fx-logo{width:230px;height:230px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 22px 44px -14px rgba(0,0,0,.7),0 0 0 8px rgba(255,255,255,.07);animation:fx-mono .9s var(--ease) both}
 .fx-intro .fx-logo img{width:190px;height:auto;max-height:190px;object-fit:contain;display:block}
 .fx-ld{width:260px;height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}
-.fx-ld b{display:block;height:100%;width:0%;background:var(--grad);transition:width .2s linear}
+.fx-ld b{display:block;height:100%;width:0%;background:var(--grad);transition:width .25s linear}
+.fx-pct{font:600 .95rem var(--sans,inherit);color:#fff;letter-spacing:.04em;margin-top:4px}
+.fx-msg{font-size:.72rem;color:rgba(255,255,255,.6);letter-spacing:.04em}
 </style><script src="painel/firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -72,28 +74,34 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 <script src="painel/agenda.js"></script>
 <link rel="stylesheet" href="painel/animacoes.css">
 </head><body>
-<div class="fx-intro" id="fxIntro" aria-hidden="true" data-noedit style="animation:none"><i class="fx-logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='M'"></i><span>Marta Andreolli</span><div class="fx-ld"><b id="fxBar"></b></div></div>
+<div class="fx-intro" id="fxIntro" aria-hidden="true" data-noedit style="animation:none"><i class="fx-logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='M'"></i><span>Marta Andreolli</span><div class="fx-ld"><b id="fxBar"></b></div><span class="fx-pct" id="fxPct">0%</span><span class="fx-msg" id="fxMsg">Carregando…</span></div>
 <script>
 /* abertura: fica na tela até o conteúdo atualizado (textos e imagens) estar pronto. Não aparece na prévia do painel. */
 (function(){ var el = document.getElementById('fxIntro'); if(!el) return;
   if(/[?&]admin=1/.test(location.search) || location.hash === '#agendar' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ el.remove(); return; }
-  /* só libera quando TUDO estiver pronto: fontes, logo, conteúdo do Firebase e todas as imagens da página.
-     A barra vai de 0 a 100 conforme cada parte termina. Segurança: se algo travar, libera após 30 s. */
-  var bar = document.getElementById('fxBar'), t0 = Date.now(), gone = false, shown = 0;
+  /* 0 a 100 de verdade: fontes (10%), logo (10%), conteúdo do Firebase (40%), cada foto da página (40%).
+     A mensagem embaixo mostra exatamente o que ainda está carregando. Libera só com tudo pronto (30 s no máximo). */
+  var bar = document.getElementById('fxBar'), pct = document.getElementById('fxPct'), msg = document.getElementById('fxMsg');
+  var t0 = Date.now(), gone = false, shown = 0;
   var lift = function(){ if(gone) return; gone = true; el.style.animation = 'fx-curtain .8s cubic-bezier(.76,0,.24,1) forwards'; setTimeout(function(){ el.remove(); }, 900); };
   var progress = function(){
     var imgs = Array.prototype.slice.call(document.querySelectorAll('img')).filter(function(im){ return !el.contains(im); });
     imgs.forEach(function(im){ if(im.loading === 'lazy') im.loading = 'eager'; });
     var fonts = (document.fonts && document.fonts.status === 'loaded') ? 1 : 0;
-    var logo = el.querySelector('img'), logoP = (logo && logo.complete) ? 1 : 0;
+    var logo = el.querySelector('img'), logoOk = !!(logo && logo.complete);
     var cms = window.__cmsReady ? 1 : 0;
     var done = imgs.filter(function(im){ return im.complete; }).length;
-    var imgP = imgs.length ? done / imgs.length : 1;
-    return Math.round(10 * fonts + 10 * logoP + 40 * cms + 40 * imgP);
+    var imgP = imgs.length ? done / imgs.length : (cms ? 1 : 0);
+    var p = Math.round(10 * fonts + 10 * (logoOk ? 1 : 0) + 40 * cms + 40 * imgP);
+    var m = 'Carregando…';
+    return { p: p, m: m };
   };
   var poll = setInterval(function(){
-    shown = Math.min(100, Math.max(shown, progress()));
+    var r = progress();
+    shown = Math.min(100, Math.max(shown, r.p));
     if(bar) bar.style.width = shown + '%';
+    if(pct) pct.textContent = shown + '%';
+    if(msg) msg.textContent = r.m;
     if(shown >= 100 && Date.now() - t0 >= 900){ clearInterval(poll); lift(); }
     if(Date.now() - t0 > 30000){ clearInterval(poll); lift(); }
   }, 60);
