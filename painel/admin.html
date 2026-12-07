@@ -728,7 +728,8 @@ function itemHTML(k, it, i, n) {
       + `<label>Ícone</label><div class="icp">${SVC_IC.map(n => `<button type="button" class="${it.ic === n ? 'on' : ''}" data-ic="${n}" title="${n}">${icoSvg(n)}</button>`).join('')}</div>`;
   } else if (k === 'works') {
     title = it.t;
-    body = fld('Título', 't', it.t) + `<label>Descrição</label><textarea data-k="d" rows="2">${esc(it.d)}</textarea>` + photosBox(it);
+    title = 'Foto';
+    body = photosBox(it);
   } else if (k === 'ba') {
     title = it.t;
     body = fld('Título (opcional)', 't', it.t || '', 'ex.: Manicure em gel') + fld('Texto (opcional)', 'd', it.d || '', 'ex.: Resultado após 1 sessão')
@@ -753,7 +754,7 @@ function renderCards(focus) {
   });
   p.innerHTML = `<div class="seg seg3 seg4" style="--k:${KO.indexOf(ck)}"><i></i>${KO.map(k => `<button type="button" data-k2="${k}" class="${k === ck ? 'on' : ''}">${KN[k][0]}</button>`).join('')}</div>`
     + `<p class="hint">Tudo que você muda aqui aparece no site na hora. Você também pode clicar num card dentro do site, à esquerda, para vir direto até ele.</p>`
-    + (ck === 'works' ? `<p class="hint">O portfólio mostra só as fotos. Cada uma pode ter título e descrição.</p>` : '')
+    + (ck === 'works' ? `<p class="hint">O portfólio mostra só as fotos. Ao clicar, a cliente vê a foto em tamanho maior.</p>` : '')
     + (ck === 'services' ? grpBox() : '')
     + items
     + `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`;
