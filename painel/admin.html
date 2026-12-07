@@ -560,7 +560,12 @@ function renderInsp() {
   document.body.classList.toggle('ph-sel', !!sel);
   if (!sel && siteStale) setTimeout(refreshSite, 300);
   if (!sel) document.body.classList.remove('ph-open');
-  if (!sel) { p.innerHTML = '<p class="hint">Clique em qualquer texto, imagem ou botão do site, à esquerda, para editar. As alterações são salvas sozinhas e aparecem no site na hora.</p><p class="hint">Para editar a tela de agendamento (login, dados, calendário, resumo), escolha <b>Tela de agendamento</b> na lista do topo.</p>'; return; }
+  if (!sel) {
+    p.innerHTML = `<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px"><button id="g-pf">${I('eye')}Editar fotos do portfólio</button><button id="g-ba">${I('plus')}Adicionar antes e depois</button></div><p class="hint">Clique em qualquer texto, imagem ou botão do site, à esquerda, para editar. As alterações são salvas sozinhas e aparecem no site na hora.</p><p class="hint">Para editar a tela de agendamento (login, dados, calendário, resumo), escolha <b>Tela de agendamento</b> na lista do topo.</p>`;
+    $('#g-pf', p).onclick = () => openCards('works', 0);
+    $('#g-ba', p).onclick = () => { openCards('ba', 0); setTimeout(() => { const b = $('#c-add'); if (b) b.click(); }, 350); };
+    return;
+  }
   const e = state.edits[sel.dataset.eid] || {}, cs = W.getComputedStyle(sel);
   const a = sel.closest('a[data-eid]'), imgs = sel.tagName === 'IMG' ? [sel] : (hitEl && hitEl.tagName === 'IMG' && hitEl.dataset.eid && sel.contains(hitEl) ? [hitEl] : []);
   const hex = c => { const m = c.match(/[\d.]+/g); return (!m || (m.length > 3 && +m[3] === 0)) ? null : '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join(''); };
