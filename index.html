@@ -57,6 +57,10 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 /* botão do painel: abre o popup de fotos do portfólio (só aparece dentro do painel) */
 .adm-pf{display:none;margin:18px auto 0;height:44px;padding:0 22px;border-radius:999px;border:1.5px solid var(--purple);background:#fff;color:var(--purple-deep);font:600 .9rem var(--sans,inherit);cursor:pointer}
 .adm .adm-pf{display:flex;align-items:center;gap:8px}
+.fx-intro .fx-logo{width:auto;height:auto;background:none;border-radius:0;display:block;animation:fx-mono .9s var(--ease) both}
+.fx-intro .fx-logo img{height:96px;width:auto;display:block;object-fit:contain}
+.fx-bar{width:220px;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:6px}
+.fx-bar b{display:block;height:100%;width:0%;background:var(--grad);transition:width .2s linear}
 </style><script src="painel/firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -68,15 +72,27 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 <script src="painel/agenda.js"></script>
 <link rel="stylesheet" href="painel/animacoes.css">
 </head><body>
-<div class="fx-intro" id="fxIntro" aria-hidden="true" data-noedit style="animation:none"><i>M</i><span>Marta Andreolli</span></div>
+<div class="fx-intro" id="fxIntro" aria-hidden="true" data-noedit style="animation:none"><i class="fx-logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='M'"></i><span>Marta Andreolli</span><div class="fx-bar"><b id="fxBar"></b></div></div>
 <script>
 /* abertura: fica na tela até o conteúdo atualizado (textos e imagens) estar pronto. Não aparece na prévia do painel. */
 (function(){ var el = document.getElementById('fxIntro'); if(!el) return;
   if(/[?&]admin=1/.test(location.search) || location.hash === '#agendar' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ el.remove(); return; }
-  var t0 = Date.now(), gone = false;
+  /* barra REAL: metade = conteúdo do Firebase (textos, fotos e listas) pronto; metade = imagens da página carregadas */
+  var bar = document.getElementById('fxBar'), t0 = Date.now(), gone = false, shown = 0;
   var lift = function(){ if(gone) return; gone = true; el.style.animation = 'fx-curtain .8s cubic-bezier(.76,0,.24,1) forwards'; setTimeout(function(){ el.remove(); }, 900); };
-  var poll = setInterval(function(){ if(window.__cmsReady && Date.now() - t0 >= 1200){ clearInterval(poll); lift(); } }, 60);
-  setTimeout(function(){ clearInterval(poll); lift(); }, 6000);
+  var progress = function(){
+    var cms = window.__cmsReady ? 1 : 0;
+    var list = Array.prototype.slice.call(document.querySelectorAll('img')).filter(function(im){ return !el.contains(im) && im.loading !== 'lazy'; });
+    var done = list.filter(function(im){ return im.complete; }).length;
+    var imgP = list.length ? done / list.length : 1;
+    return Math.round((cms * 0.5 + imgP * 0.5) * 100);
+  };
+  var poll = setInterval(function(){
+    shown = Math.max(shown, progress());
+    if(bar) bar.style.width = Math.min(shown, 100) + '%';
+    if(shown >= 100 && Date.now() - t0 >= 900){ clearInterval(poll); lift(); }
+  }, 80);
+  setTimeout(function(){ clearInterval(poll); lift(); }, 8000);
 })();
 </script>
 <title>Marta Andreolli</title>
