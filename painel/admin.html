@@ -728,7 +728,7 @@ function baImg(it, key, lab) {
 }
 function itemHTML(k, it, i, n) {
   const sameG = x => k !== 'services' || gkey(x) === gkey(it), canUp = state[k].slice(0, i).some(sameG), canDn = state[k].slice(i + 1).some(sameG);
-  const mv = `<span class="mv"><button class="sq" data-mv="-1" title="Subir" ${!canUp ? 'disabled' : ''}>${I('up')}</button><button class="sq" data-mv="1" title="Descer" ${!canDn ? 'disabled' : ''}>${I('down')}</button><button class="sq dng" data-del title="Excluir">${I('trash')}</button></span>`;
+  const mv = k === 'works' ? '' : `<span class="mv"><button class="sq" data-mv="-1" title="Subir" ${!canUp ? 'disabled' : ''}>${I('up')}</button><button class="sq" data-mv="1" title="Descer" ${!canDn ? 'disabled' : ''}>${I('down')}</button><button class="sq dng" data-del title="Excluir">${I('trash')}</button></span>`;
   let body = '', title = '';
   if (k === 'services') {
     title = it.t;
@@ -741,7 +741,7 @@ function itemHTML(k, it, i, n) {
       + `<label>Ícone</label><div class="icp">${SVC_IC.map(n => `<button type="button" class="${it.ic === n ? 'on' : ''}" data-ic="${n}" title="${n}">${icoSvg(n)}</button>`).join('')}</div>`;
   } else if (k === 'works') {
     title = it.t;
-    title = 'Foto';
+    title = 'Fotos do portfólio';
     body = photosBox(it);
   } else if (k === 'ba') {
     title = it.t;
@@ -758,6 +758,8 @@ function renderCards(focus) {
   const p = $('#p-cards');
   if (!W || !W.__lists) { p.innerHTML = '<p class="hint">Carregando o site…</p>'; return; }
   seedList(ck); const L = state[ck];
+  /* portfólio: não é lista de trabalhos, é uma só galeria com todas as fotos */
+  if (ck === 'works') { if (!L.length) L.push({ id: uid('w'), cat: '', t: '', d: '', who: '', time: '', cls: '', pal: 0, photo: '', photos: [] }); else if (L.length > 1) { const all = []; L.forEach(x => all.push(...phs(x))); L.length = 1; L[0].photos = all; syncPh(L[0]); changed(ck); } }
   if (!Array.isArray(state.svcGroups)) state.svcGroups = [];
   const hasG = ck === 'services' && state.svcGroups.length, order = ck === 'services' ? svcOrder(L) : L.map((_, i) => i);
   let items = '', last = null;
@@ -770,7 +772,7 @@ function renderCards(focus) {
     + (ck === 'works' ? `<p class="hint">O portfólio mostra só as fotos. Ao clicar, a cliente vê a foto em tamanho maior.</p>` : '')
     + (ck === 'services' ? grpBox() : '')
     + items
-    + `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`;
+    + (ck === 'works' ? '' : `<button class="addb" id="c-add">${I('plus')}Adicionar ${KN[ck][1]}</button>`);
   const thumb = (im, id) => fbData(id).then(d => { if (d) im.src = d; }).catch(() => {});
   $$('[data-th]', p).forEach(im => { const v = im.dataset.th; if (!v) return; if (/^fb:/.test(v)) thumb(im, v.slice(3)); else im.src = v; });
   if (focus != null) { const el = $('.it[data-i="' + focus + '"]', p); if (el) { if (isPh()) p.scrollTo({ top: p.scrollTop + el.getBoundingClientRect().top - p.getBoundingClientRect().top - 90, behavior: 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
@@ -854,9 +856,9 @@ $('#p-cards').addEventListener('change', async e => {
         const out = await fitQuiet(fl[n], 1200);
         const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         await db.doc('imgs/' + id).set({ d: out.url, w: out.w, h: out.h, by: me, at: Date.now() }); imgCache.set(id, out.url);
-        P.push('fb:' + id);
+        P.push('fb:' + id); syncPh(it0); changed(ck); renderCards(i0);
       }
-      syncPh(it0); changed(ck); stat('Imagens salvas ✓'); renderCards(i0);
+      stat('Imagens salvas ✓');
     } catch (er) { syncPh(it0); changed(ck); stat('Erro na imagem: ' + er.message, 1); UI.alert(er.message, { kind: 'error', title: 'Não foi possível usar essa imagem' }); renderCards(i0); }
     return;
   }
