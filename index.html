@@ -1195,22 +1195,23 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
     });
   }
   var PF = '';
-  /* portfólio: uma fila contínua só com fotos. Clique abre a foto maior. */
-  function pfPhoto(w){ var p = photosOf(w, PHOTOS[w.id])[0]; return p ? bigPhoto(p) : ''; }
+  /* portfólio: uma fila contínua com TODAS as fotos de todos os trabalhos. Clique abre a foto maior. */
+  var PFI = [], PFW = [];
   function renderWorks(){
-    var strip = WORKS.map(function(w,i){
-      var p = photosOf(w, PHOTOS[w.id])[0];
-      var inner = p ? pic(eh(p)) : art(i+1,w.pal||0,motifOf(w.cat));
-      return '<div class="tile pf-it" role="button" tabindex="0" data-w="'+i+'" data-cat="'+eh(String(w.cat||'').trim())+'" aria-label="Ver '+eh(w.t)+'">'+inner+'<span class="over" style="display:none"><small>'+eh(w.cat||'')+'</small><b>'+eh(w.t)+'</b></span></div>';
+    PFI = []; PFW = [];
+    WORKS.forEach(function(w,wi){
+      photosOf(w, PHOTOS[w.id]).forEach(function(p){ if(p){ PFI.push(p); PFW.push(wi); } });
+    });
+    var strip = PFI.map(function(src,k){
+      return '<div class="tile pf-it" role="button" tabindex="0" data-w="'+k+'" data-i="'+PFW[k]+'" aria-label="Ver foto"><img class="pic" alt="" loading="lazy" src="'+eh(src)+'"></div>';
     }).join('');
     $('#mosaic').innerHTML = strip;
     $('#mosaicDup').innerHTML = strip;
   }
   var PFC = 0;
-  function pfList(){ var a = []; WORKS.forEach(function(w,i){ if(pfPhoto(w)) a.push(i); }); return a; }
-  function pfShow(i){ PFC = i; $('#pfvImg').src = pfPhoto(WORKS[i]); }
-  function pfOpen(i){ if(!pfPhoto(WORKS[i])) return; pfShow(i); open($('#vImg')); }
-  function pfStep(n){ var l = pfList(); if(!l.length) return; var k = l.indexOf(PFC); pfShow(l[(k+n+l.length)%l.length]); }
+  function pfShow(k){ PFC = k; $('#pfvImg').src = PFI[k]; }
+  function pfOpen(k){ if(!PFI[k]) return; pfShow(k); open($('#vImg')); }
+  function pfStep(n){ if(!PFI.length) return; pfShow((PFC+n+PFI.length)%PFI.length); }
   function setFilter(){ }
   $('#mq').addEventListener('click',function(e){ if(/[?&]admin=1/.test(location.search)) return; var t = e.target.closest('.tile'); if(t) pfOpen(+t.dataset.w); });
   if(/[?&]admin=1/.test(location.search)) $('#admPf').addEventListener('click',function(){ if(window.parent && window.parent.openCards) window.parent.openCards('works', 0); });
