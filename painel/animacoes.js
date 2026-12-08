@@ -40,7 +40,7 @@
         setTimeout(function () { el.classList.remove('fx-rv', 'fx-in', 'fx-left', 'fx-right', 'fx-zoom'); el.style.removeProperty('--d'); }, 1700);
       });
     }, { threshold: .12 });
-    var RULES = [['.sec-head>*', ''], ['#svcGrid .card', ''], ['#mosaic .tile', 'fx-zoom'], ['.about-art', 'fx-left'], ['.about .wrap>div:last-child>*', 'fx-right'], ['#teamGrid .pro', ''], ['.gsum', 'fx-left'], ['.marq', 'fx-right'], ['.loc-card', 'fx-left'], ['.map-frame', 'fx-right'], ['.band .box', 'fx-zoom'], ['.foot>div', '']];
+    var RULES = [['.sec-head>*', ''], ['#mosaic .tile', 'fx-zoom'], ['.about-art', 'fx-left'], ['.about .wrap>div:last-child>*', 'fx-right'], ['#teamGrid .pro', ''], ['.gsum', 'fx-left'], ['.marq', 'fx-right'], ['.loc-card', 'fx-left'], ['.map-frame', 'fx-right'], ['.band .box', 'fx-zoom'], ['.foot>div', '']];
     var scan = function () {
       RULES.forEach(function (r) {
         $$(r[0]).forEach(function (el) {
