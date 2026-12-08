@@ -1172,7 +1172,7 @@ html.lite #servicos{padding-top:104px;min-height:100vh}
   };
   var TEAMPH = [U('1494790108377-be9c29b29330',600), U('1438761681033-6461ffad8d80',600), U('1544005313-94ddf0286df2',600), U('1531746020798-e6953c6e8e04',600)];
   /* se um link falhar, a imagem some e a arte em gradiente aparece por baixo */
-  var pic = function(src){ return src ? '<img class="pic" loading="lazy" alt="" src="'+src+'" onerror="this.remove()">' : ''; };
+  var pic = function(src){ return src ? '<img class="pic" loading="lazy" alt="" src="'+src+'" onerror="this.style.opacity=0">' : ''; };
 
   /* SERVIÇOS: photo = foto do card · inc = o que inclui (um item por linha) · p = valor · dur = duração (ex.: 1h30; opcional) */
   var SERVICES = [
@@ -2214,8 +2214,8 @@ function onAct(e){
     $$('[data-eid]').forEach(function(el){
       var e = ed[el.getAttribute('data-eid')]; if(!e) return;
       if(e.o != null && el.getAttribute('data-o') !== e.o) return;
-      if(e.h != null){ keep(el,'h'); el.innerHTML = san(e.h); }
-      if(e.src != null){ keep(el,'src'); keep(el,'srcset'); if(/^fb:/.test(e.src)){ (function(el,id){ getImg(id).then(function(d){ if(d){ el.removeAttribute('srcset'); el.setAttribute('src',d); } }); })(el,e.src.slice(3)); } else { el.removeAttribute('srcset'); el.setAttribute('src',e.src); } }
+      if(e.h != null && !/^(aboutArt|heroArt)$/.test(el.id)){ keep(el,'h'); el.innerHTML = san(e.h); }
+      if(e.src != null){ keep(el,'src'); keep(el,'srcset'); if(el.tagName==='IMG') el.style.opacity=''; if(/^fb:/.test(e.src)){ (function(el,id){ getImg(id).then(function(d){ if(d){ el.removeAttribute('srcset'); el.setAttribute('src',d); } }); })(el,e.src.slice(3)); } else { el.removeAttribute('srcset'); el.setAttribute('src',e.src); } }
       if(e.href != null){ keep(el,'href'); el.setAttribute('href',e.href); }
       if(e.css){ keep(el,'style'); Object.keys(e.css).forEach(function(p){ el.style.setProperty(p,e.css[p]); }); }
       if(e.hide){ keep(el,'style'); if(ADMIN) el.style.opacity = '.3'; else el.style.display = 'none'; }
