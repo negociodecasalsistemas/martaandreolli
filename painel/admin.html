@@ -471,6 +471,9 @@ function bind() {
         if (txtEl && !txtEl.closest('.sv-pick')) editListText(card, txtEl); else openCards('services', +card.dataset.i); /* foto, ícone ou duração: abre o editor do card */
         return;
       }
+      /* equipe: a lista é redesenhada pelo site, então os elementos não têm id do editor; abre o cartão da pessoa (foto e nome) */
+      const tm = tg.closest('#teamGrid .pro');
+      if (tm) { e.preventDefault(); e.stopImmediatePropagation(); sel = null; openCards('team', [...tm.parentNode.children].indexOf(tm)); return; }
       if (lb && (tg.id === 'lbTitle' || tg.id === 'lbDesc')) { e.preventDefault(); e.stopImmediatePropagation(); editWorkText(tg); return; }
       if (lb && tg.closest('#lbArt')) { e.preventDefault(); e.stopImmediatePropagation(); openCards('works', W.__lbCur ? W.__lbCur() : 0); return; }
       return; /* cards e trabalhos sem texto: o site abre normalmente (pop-up ou filtro) */
