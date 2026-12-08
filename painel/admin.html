@@ -481,7 +481,7 @@ function bind() {
   D.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('#admPf, #svcGrid .card, #mosaic .tile, #mosaicDup .tile, #vLb')) return;
     const el = e.target.closest && e.target.closest('[data-eid]'); if (!el) return;
-    e.preventDefault(); e.stopPropagation(); hitEl = e.target; if (el !== sel) pick(el);
+    e.preventDefault(); e.stopPropagation(); hitEl = e.target; if (el !== sel || el.tagName === 'IMG') pick(el);
   }, true);
   D.addEventListener('keydown', e => {
     const ed = e.target && e.target.closest && e.target.closest('[contenteditable=true]'); if (!ed) return;
