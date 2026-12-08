@@ -426,7 +426,12 @@ function save() {
 /* se a página for fechada ou recarregada antes do prazo, grava na hora (não perde a última edição) */
 window.addEventListener('pagehide', () => { if (savePending) { clearTimeout(saveT); doSave(); } });
 window.addEventListener('beforeunload', () => { if (savePending) { clearTimeout(saveT); doSave(); } });
-const ensure = el => state.edits[el.dataset.eid] || (state.edits[el.dataset.eid] = { o: el.dataset.o });
+const ensure = el => {
+  const id = el.dataset.eid, cur = state.edits[id];
+  /* entrada antiga de outro elemento (o site mudou e o número foi reaproveitado): o site a ignora, então começa uma nova */
+  if (cur && typeof cur.o === 'string' && cur.o !== (el.dataset.o || '')) delete state.edits[id];
+  return state.edits[id] || (state.edits[id] = { o: el.dataset.o || '' });
+};
 const rec = (el, patch) => { Object.assign(ensure(el), patch); save(); };
 const cleanHTML = el => {
   const c = el.cloneNode(true);
