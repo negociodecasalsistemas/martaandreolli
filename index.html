@@ -75,6 +75,107 @@ if(/[?&][bv]=[\w-]+/.test(location.search) && !/[?&]admin=1/.test(location.searc
 <link rel="stylesheet" href="painel/animacoes.css">
 </head><body>
 <div class="fx-intro" id="fxIntro" aria-hidden="true" data-noedit style="animation:none"><i class="fx-logo"><img src="logo.png" alt="" onerror="this.parentNode.textContent='M'"></i><span>Marta Andreolli</span><div class="fx-ld"><b id="fxBar"></b></div><span class="fx-pct" id="fxPct">0%</span><span class="fx-msg" id="fxMsg">Carregando…</span></div>
+<style>
+/* feriados: guirlanda de Natal com pisca-pisca ao redor da logo da abertura (só quando ativada no painel, aba Feriados) */
+.fx-wreath{display:none;position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;pointer-events:none;z-index:2}
+html.hol-natal .fx-wreath{display:block}
+html.hol-natal .fx-intro .fx-logo{margin:34px 0 40px}
+.fx-wreath svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
+.wl-a .lit,.wl-a .glow{animation:wlA 1.8s ease-in-out infinite}
+.wl-b .lit,.wl-b .glow{animation:wlB 1.8s ease-in-out infinite}
+@keyframes wlA{0%,40%{opacity:1}56%,90%{opacity:.07}100%{opacity:1}}
+@keyframes wlB{0%,40%{opacity:.07}56%,90%{opacity:1}100%{opacity:.07}}
+@media (max-width:360px){.fx-wreath{transform:scale(.9)}}
+</style>
+<script>
+/* guirlanda: SVG gerado por código (sempre igual, graças a um sorteio com semente fixa) */
+(function(){
+  function rng(s){ return function(){ s |= 0; s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function build(){
+    var R = rng(2024), C = 170, f = function(n){ return n.toFixed(1); }, o = [];
+    var cols = {r:['#ff3a2e','#7a0b08','#ffb3a0'], g:['#8bff4f','#1f6a12','#e4ffc9'], y:['#ffd34a','#8a5a00','#fff3b8'], b:['#59c8ff','#0b4a7a','#d6f1ff']};
+    var keys = ['r','g','y','r','g','b'];
+    o.push('<svg viewBox="0 0 340 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>');
+    Object.keys(cols).forEach(function(k){ o.push('<radialGradient id="wg-'+k+'"><stop offset="0" stop-color="'+cols[k][0]+'" stop-opacity="1"/><stop offset=".3" stop-color="'+cols[k][0]+'" stop-opacity=".6"/><stop offset="1" stop-color="'+cols[k][0]+'" stop-opacity="0"/></radialGradient>'); });
+    o.push('<linearGradient id="wbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e5303b"/><stop offset=".55" stop-color="#b3121f"/><stop offset="1" stop-color="#6e0a13"/></linearGradient>');
+    o.push('<radialGradient id="wbead"><stop offset="0" stop-color="#fff2b0"/><stop offset=".6" stop-color="#d9a627"/><stop offset="1" stop-color="#7a5410"/></radialGradient></defs>');
+    /* base escura (dá volume e sombra entre as pontas) */
+    o.push('<circle cx="170" cy="170" r="132" fill="none" stroke="#06150d" stroke-width="30"/>');
+    /* pontas de pisca de árvore: 3 camadas, do mais escuro ao mais claro */
+    var layers = [
+      {n:420, pal:['#07170f','#0b2a1a','#0e2f22','#0a1f2b'], w:[2.6,3.6], l:[14,26]},
+      {n:420, pal:['#0f3f24','#145226','#0d3a2e','#17502c'], w:[2.2,3.2], l:[13,24]},
+      {n:220, pal:['#26772f','#2f8a36','#3f9a3f','#1a6a40'], w:[1.6,2.4], l:[10,18]}
+    ];
+    layers.forEach(function(L){
+      for(var i = 0; i < L.n; i++){
+        var th = (i + R()) / L.n * Math.PI * 2, r0 = 113 + R() * 20, d = th + (R() - .5) * 2.1, len = L.l[0] + R() * (L.l[1] - L.l[0]);
+        var x = C + Math.cos(th) * r0, y = C + Math.sin(th) * r0;
+        o.push('<line x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(x + Math.cos(d) * len)+'" y2="'+f(y + Math.sin(d) * len)+'" stroke="'+L.pal[(R() * L.pal.length) | 0]+'" stroke-width="'+f(L.w[0] + R() * (L.w[1] - L.w[0]))+'" stroke-linecap="round"/>');
+      }
+    });
+    /* brilho prateado nas pontas */
+    for(var s = 0; s < 150; s++){
+      var a = R() * Math.PI * 2, rr = 128 + R() * 30, d2 = a + (R() - .5) * 2, x2 = C + Math.cos(a) * rr, y2 = C + Math.sin(a) * rr;
+      o.push('<line x1="'+f(x2)+'" y1="'+f(y2)+'" x2="'+f(x2 + Math.cos(d2) * 4)+'" y2="'+f(y2 + Math.sin(d2) * 4)+'" stroke="'+(R() < .5 ? '#d9f4f2' : '#9fd0d8')+'" stroke-width="1.3" stroke-linecap="round" opacity="'+f(.55 + R() * .4)+'"/>');
+    }
+    /* fios do pisca-pisca (dois, embolados) */
+    var strands = [{ph:0, a:13}, {ph:2.3, a:11}], pts = [];
+    strands.forEach(function(S, si){
+      var p = [], N = 360;
+      for(var k = 0; k <= N; k++){ var t = k / N * Math.PI * 2, r = 134 + S.a * Math.sin(5 * t + S.ph) + 4 * Math.sin(11 * t + S.ph * 2); p.push([C + Math.cos(t) * r, C + Math.sin(t) * r]); }
+      pts.push(p);
+      o.push('<polyline points="'+p.map(function(q){ return f(q[0])+','+f(q[1]); }).join(' ')+'" fill="none" stroke="#050505" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>');
+      o.push('<polyline points="'+p.map(function(q){ return f(q[0]-.5)+','+f(q[1]-.5); }).join(' ')+'" fill="none" stroke="#2c2c2c" stroke-width=".5" opacity=".7"/>');
+    });
+    /* lâmpadas: alternam entre dois grupos (A e B) */
+    var bulbs = [], idx = 0;
+    strands.forEach(function(S, si){
+      var cnt = 15, p = pts[si];
+      for(var b = 0; b < cnt; b++){
+        var k = Math.round((b + .5 + si * .5) / cnt * (p.length - 2)), q = p[k], q2 = p[k + 1], ang = Math.atan2(q2[1] - q[1], q2[0] - q[0]) * 180 / Math.PI;
+        bulbs.push({x:q[0], y:q[1], ang:ang + (R() < .5 ? 0 : 180), k:keys[(idx * 7 + si) % keys.length], g:idx % 2 ? 'wl-b' : 'wl-a'});
+        idx++;
+      }
+    });
+    bulbs.forEach(function(b){
+      var c = cols[b.k], x = f(b.x), y = f(b.y);
+      o.push('<g class="'+b.g+'"><circle class="glow" cx="'+x+'" cy="'+y+'" r="19" fill="url(#wg-'+b.k+')" style="mix-blend-mode:screen"/>');
+      o.push('<g transform="translate('+x+' '+y+') rotate('+f(b.ang)+')">');
+      o.push('<rect x="-6" y="-2.3" width="7.5" height="4.6" rx="1.2" fill="#12361f" stroke="#050f08" stroke-width=".6"/><rect x="-1.5" y="-2.7" width="2" height="5.4" rx=".6" fill="#0b2415"/>');
+      o.push('<path d="M1.5 -3.2 C8 -4.6 13 -2.4 13.5 0 C13 2.4 8 4.6 1.5 3.2 Z" fill="'+c[1]+'"/>');
+      o.push('<path class="lit" d="M1.5 -3.2 C8 -4.6 13 -2.4 13.5 0 C13 2.4 8 4.6 1.5 3.2 Z" fill="'+c[0]+'"/>');
+      o.push('<ellipse class="lit" cx="7" cy="-1.5" rx="3.6" ry="1" fill="'+c[2]+'" opacity=".9"/></g></g>');
+    });
+    /* laço vermelho no alto */
+    o.push('<g transform="translate(170 30)">'
+      +'<path d="M0 6 C-14 24 -30 34 -42 28 C-34 14 -24 2 0 6Z" fill="#8e0f1a" opacity=".9"/><path d="M0 6 C14 24 30 34 42 28 C34 14 24 2 0 6Z" fill="#8e0f1a" opacity=".9"/>'
+      +'<path d="M0 0 C-12 -22 -34 -30 -50 -20 C-56 -6 -46 8 -26 8 C-14 8 -6 4 0 0Z" fill="url(#wbow)"/>'
+      +'<path d="M0 0 C12 -22 34 -30 50 -20 C56 -6 46 8 26 8 C14 8 6 4 0 0Z" fill="url(#wbow)"/>'
+      +'<path d="M-6 -2 C-20 -14 -34 -16 -44 -14 M-8 2 C-22 0 -36 0 -46 -4 M6 -2 C20 -14 34 -16 44 -14 M8 2 C22 0 36 0 46 -4" fill="none" stroke="#5a0710" stroke-width="1.1" opacity=".7"/>'
+      +'<path d="M-30 -18 C-22 -22 -12 -18 -8 -10 M30 -18 C22 -22 12 -18 8 -10" fill="none" stroke="#ff8a8f" stroke-width="1.2" opacity=".55" stroke-linecap="round"/>'
+      +'<path d="M-6 2 L-14 34 L-6 28 L-2 38 L2 6Z" fill="#a8121e"/><path d="M6 2 L14 34 L6 28 L2 38 L-2 6Z" fill="#9a101b"/>'
+      +'<ellipse cx="0" cy="0" rx="8" ry="9" fill="#c4182a"/><ellipse cx="-2" cy="-3" rx="3" ry="4" fill="#ff7b84" opacity=".5"/>'
+      +'<circle cx="0" cy="1" r="3.4" fill="url(#wbead)"/></g>');
+    o.push('</svg>');
+    return o.join('');
+  }
+  window.__wreathSVG = build;
+  var el = null;
+  function mount(){
+    var lg = document.querySelector('#fxIntro .fx-logo'); if(!lg || lg.querySelector('.fx-wreath')) return;
+    el = document.createElement('div'); el.className = 'fx-wreath'; el.setAttribute('aria-hidden','true'); el.innerHTML = build(); lg.insertBefore(el, lg.firstChild);
+  }
+  /* h = { natal: true/false, ... } vindo do painel (aba Feriados) */
+  window.__holidays = function(h){
+    h = h || {}; var on = !!h.natal;
+    try { localStorage.setItem('ma_hol', JSON.stringify({natal:on})); } catch(e){}
+    document.documentElement.classList.toggle('hol-natal', on);
+    if(on) mount();
+  };
+  try { var c = JSON.parse(localStorage.getItem('ma_hol') || 'null'); if(c && c.natal && !/[?&]admin=1/.test(location.search)){ document.documentElement.classList.add('hol-natal'); mount(); } } catch(e){}
+})();
+</script>
 <script>
 /* abertura: fica na tela até o conteúdo atualizado (textos e imagens) estar pronto. Não aparece na prévia do painel. */
 (function(){ var el = document.getElementById('fxIntro'); if(!el) return;
@@ -2215,6 +2316,7 @@ function onAct(e){
   }
   function run(){
     window.__siteCfg = content || {};
+    if(window.__holidays && !ADMIN && content) window.__holidays(content.holidays || {});
     restore();
     if(content){ applyContent(content); applyLists(content); applyLogo(content.logo); }
     renderSocials(content && content.socials);
