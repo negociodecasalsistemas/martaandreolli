@@ -690,7 +690,8 @@ html.cart-on .fx-top{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 140
 .svc-more-wrap{display:none;justify-content:center;margin-top:34px}
 /* destaque do botão "Ver trabalhos e conhecer o studio" */
 #svcMore{background:var(--grad);color:#fff;border-color:transparent;padding:18px 34px;font-size:1.02rem;font-weight:700;box-shadow:0 16px 34px -12px rgba(92,58,34,.55);animation:svcPulse 2.4s ease-in-out infinite}
-#svcMore:hover{transform:translateY(-2px)}
+#svcMore::before{display:none!important}
+#svcMore:hover,#svcMore:focus-visible{background:var(--grad);color:#fff;transform:translateY(-2px);filter:brightness(1.08)}
 @keyframes svcPulse{0%,100%{box-shadow:0 16px 34px -12px rgba(92,58,34,.55),0 0 0 0 rgba(160,112,74,.45)}50%{box-shadow:0 16px 34px -12px rgba(92,58,34,.55),0 0 0 12px rgba(160,112,74,0)}}
 @media(max-width:600px){#svcMore{white-space:nowrap;width:auto;max-width:100%;justify-content:center;padding:13px 20px;font-size:.88rem;animation:none}#svcMore .arr{width:15px;height:15px;flex:none}.svc-more-wrap{margin-top:22px}}
 html.lite .svc-more-wrap{display:flex}
