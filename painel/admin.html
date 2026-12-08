@@ -231,6 +231,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   body.wide #ag-list>p{grid-column:1/-1}
   body.wide .pane input:not([type=checkbox]):not([type=color]),body.wide .pane select,body.wide .pane textarea{max-width:560px}
   body.wide .row input,body.wide .row select,body.wide .row textarea{max-width:none}
+  /* barra de ferramentas sem rolagem horizontal: os botões dividem a largura disponível (ícone em cima, nome embaixo) */
+  .tabs{overflow:visible;padding:6px 10px}
+  .tgrp{min-width:0;padding:0 6px;flex:auto}
+  .tgrp:nth-child(1){flex-grow:3}.tgrp:nth-child(2){flex-grow:7}.tgrp:nth-child(3),.tgrp:nth-child(4){flex-grow:2}
+  .tgrp:last-child{padding-right:0}
+  .tgrp>small{padding-left:2px;white-space:nowrap}
+  .tgrp>div{gap:1px}
+  .tabs button{flex:1 1 auto;min-width:0;flex-direction:column;gap:3px;padding:6px 2px;font-size:11px}
+  .tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  body:not(.wide) aside{top:148px;max-height:var(--mh,calc(100vh - 166px))}
+}
+/* telas grandes: ícone ao lado do nome */
+@media(min-width:1700px){
+  .tabs button{flex-direction:row;justify-content:center;gap:6px;padding:7px 8px;font-size:13px}
+  body:not(.wide) aside{top:132px;max-height:var(--mh,calc(100vh - 150px))}
 }
 @keyframes msUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 </style>
@@ -967,13 +982,14 @@ function renderCores() {
 }
 
 /* ---------- feriados: liga/desliga decorações de datas especiais ---------- */
-const HOLIDAYS = [['natal', 'Natal', 'Guirlanda com pisca-pisca ao redor da logo na tela de abertura do site.']];
+const HOLIDAYS = [['natal', 'Natal', 'Site completo em clima de Natal: guirlanda com luzes no cabeçalho e no rodapé, neve, cores natalinas e guirlanda na logo da abertura.']];
 function renderFeriados() {
   const p = $('#p-fer'); if (!p) return;
   const h = state.holidays = state.holidays || {};
   p.innerHTML = `<p class="hint" style="margin-top:0">Ligue a decoração da data e ela aparece no site na hora. Desligue quando o feriado passar.</p>`
     + HOLIDAYS.map(x => `<div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${x[1]}</b><div class="hint" style="margin-top:2px">${x[2]}</div></div><label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer"><input type="checkbox" data-hol="${x[0]}" ${h[x[0]] ? 'checked' : ''} style="width:22px;height:22px"><span>${h[x[0]] ? 'Ativado' : 'Desativado'}</span></label></div>`).join('')
     + `<div id="fer-pv" style="margin-top:12px;border-radius:18px;background:#16120f;padding:18px 0;display:${h.natal ? 'grid' : 'none'};place-items:center"></div><p class="hint">Mais feriados serão adicionados aqui.</p>`;
+  if (W && W.__holidays) W.__holidays(h);  /* mostra a decoração no site ao lado */
   const pv = $('#fer-pv', p);
   if (h.natal && pv && W && W.__wreathSVG) pv.innerHTML = `<div style="position:relative;width:230px;height:230px"><div style="position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;transform:scale(.68)">${W.__wreathSVG()}</div><div style="position:absolute;inset:0;margin:auto;width:150px;height:150px;border-radius:50%;background:#fff;display:grid;place-items:center"><img src="../logo.png" alt="" style="width:125px;height:auto"></div></div>`;
   p.onchange = e => { const k = e.target.dataset && e.target.dataset.hol; if (!k) return; state.holidays = Object.assign({}, state.holidays, { [k]: e.target.checked }); save(); renderFeriados(); };
