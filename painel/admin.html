@@ -996,7 +996,7 @@ function renderFeriados() {
     + `<div id="fer-pv" style="margin-top:12px;border-radius:18px;background:#16120f;padding:18px 0;display:${h.natal ? 'grid' : 'none'};place-items:center"></div><p class="hint">Mais feriados serão adicionados aqui.</p>`;
   if (W && W.__holidays) W.__holidays(h);  /* mostra a decoração no site ao lado */
   const pv = $('#fer-pv', p);
-  if (h.natal && pv && W && W.__wreathSVG) pv.innerHTML = `<div style="position:relative;width:230px;height:230px"><div style="position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;transform:scale(.68)">${W.__wreathSVG()}</div><div style="position:absolute;inset:0;margin:auto;width:150px;height:150px;border-radius:50%;background:#fff;display:grid;place-items:center"><img src="../logo.png" alt="" style="width:125px;height:auto"></div></div>`;
+  if (h.natal && pv && W && W.__wreathSVG) pv.innerHTML = `<div style="position:relative;width:230px;height:230px;max-width:none"><div style="position:absolute;left:50%;top:50%;width:400px;height:400px;max-width:none;margin:-200px 0 0 -200px;transform:scale(.68)">${W.__wreathSVG()}</div><div style="position:absolute;inset:0;margin:auto;width:150px;height:150px;border-radius:50%;background:#fff;display:grid;place-items:center"><img src="../logo.png" alt="" style="width:125px;height:auto"></div></div>`;
   p.onchange = e => { const k = e.target.dataset && e.target.dataset.hol; if (!k) return; state.holidays = Object.assign({}, state.holidays, { [k]: e.target.checked }); save(); renderFeriados(); };
 }
 
